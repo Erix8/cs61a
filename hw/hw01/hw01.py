@@ -17,9 +17,9 @@ def a_plus_abs_b(a, b):
     3
     """
     if b < 0:
-        f = _____
+        f = sub
     else:
-        f = _____
+        f = add
     return f(a, b)
 
 
@@ -36,7 +36,7 @@ def two_of_three(i, j, k):
     >>> two_of_three(5, 5, 5)
     50
     """
-    return _____
+    return i*i + j*j + k*k - max(i,j,k)*max(i,j,k)
 
 
 def largest_factor(n):
@@ -49,7 +49,11 @@ def largest_factor(n):
     >>> largest_factor(13) # factors are 1, 13
     1
     """
-    "*** YOUR CODE HERE ***"
+    largest_factor = 1
+    for i in range(1, n):
+        if (n % i == 0):
+            largest_factor = i
+    return largest_factor
 
 
 def hailstone(n):
@@ -70,4 +74,13 @@ def hailstone(n):
     >>> b
     1
     """
-    "*** YOUR CODE HERE ***"
+    steps = 1
+    while (n != 1):
+        steps += 1
+        print(n)
+        if (n % 2 == 0):
+            n = n // 2
+        else:
+            n = n*3 + 1
+    print(n)
+    return steps
