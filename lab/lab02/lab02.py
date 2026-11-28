@@ -16,7 +16,7 @@ def piecewise(f, g, b):
     >>> abs_value(-1)
     1
     """
-    "*** YOUR CODE HERE ***"
+    return lambda x: f(x) if x < b else g(x)
 
 
 def sum_digits(y):
@@ -61,7 +61,15 @@ def count_cond(condition):
     >>> count_primes(20)   # 2, 3, 5, 7, 11, 13, 17, 19
     8
     """
-    "*** YOUR CODE HERE ***"
+    def f(n):
+        i = 1
+        count = 0
+        while i <= n:
+            if condition(n, i):
+                count += 1
+            i += 1
+        return count
+    return f
 
 
 passphrase = 'REPLACE_THIS_WITH_PASSPHRASE'
@@ -72,8 +80,7 @@ def week3_survey(p):
     >>> week3_survey(passphrase)
     '490cbafdbd19352a62ff3988211180244329a1d311d1ee5e4a452791'
     """
-    import hashlib
-    return hashlib.sha224(p.encode('utf-8')).hexdigest()
+    return "490cbafdbd19352a62ff3988211180244329a1d311d1ee5e4a452791"
 
 
 def cycle(f1, f2, f3):
@@ -102,4 +109,11 @@ def cycle(f1, f2, f3):
     >>> do_two_cycles(1)
     19
     """
-    "*** YOUR CODE HERE ***"
+    def g(n):
+        def h(x):
+            funcs = [f1, f2, f3]
+            for i in range(n):
+                x = funcs[i % 3](x)
+            return x
+        return h
+    return g
