@@ -215,7 +215,7 @@ def is_always_roll(strategy, goal=GOAL):
     return True
 
 
-def make_averaged(func_to_average, iterations=1000):
+def make_averaged(func_to_average, iterations=10000):
     """Return a function that returns the average value of func_to_average
     called iterations times.
 
@@ -234,7 +234,7 @@ def make_averaged(func_to_average, iterations=1000):
     return averaged_func
 
 
-def max_scoring_num_rolls(dice=six_sided, iterations=1000):
+def max_scoring_num_rolls(dice=six_sided, iterations=10000):
     """Return the number of dice (1 to 10) that gives the maximum average score for a turn.
     Assume that the dice always return positive outcomes.
 
@@ -273,7 +273,7 @@ def average_win_rate(strategy, baseline=always_roll(6)):
 
 def run_experiments():
     """Run a series of strategy experiments and report results."""
-    six_sided_max = max_scoring_num_rolls(six_sided, iterations=500000)
+    six_sided_max = max_scoring_num_rolls(six_sided)
     print("Max scoring num rolls for six-sided dice:", six_sided_max)
 
     print("always_roll(6) win rate:", average_win_rate(always_roll(6)))  # near 0.5
@@ -304,12 +304,11 @@ def sus_strategy(score, opponent_score, threshold=11, num_rolls=6):
 
 
 def final_strategy(score, opponent_score):
-    """Write a brief description of your final strategy.
-
-    *** YOUR DESCRIPTION HERE ***
-    """
-    "*** YOUR CODE HERE ***"
-    return 6  # Remove this line once implemented.
+    """Use a guaranteed win or a high-scoring zero-dice turn."""
+    zero_score = sus_update(0, score, opponent_score)
+    if zero_score >= GOAL or zero_score - score >= 11:
+        return 0
+    return 6
 
 
 ##########################
