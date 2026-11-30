@@ -1,6 +1,5 @@
 """Homework 3: Recursion."""
 
-
 from operator import sub, mul
 
 
@@ -28,7 +27,7 @@ def num_eights(n):
     >>> [type(x).__name__ for x in ast.walk(tree) if type(x).__name__ in banned]
     []
     """
-    "*** YOUR CODE HERE ***"
+    return int(n % 10 == 8) + num_eights(n // 10) if n > 0 else 0
 
 
 def digit_distance(n):
@@ -50,7 +49,7 @@ def digit_distance(n):
     >>> [type(x).__name__ for x in ast.walk(tree) if type(x).__name__ in ('For', 'While')]
     []
     """
-    "*** YOUR CODE HERE ***"
+    return 0 if n < 10 else abs((n % 10) - (n % 100 // 10)) + digit_distance(n // 10)
 
 
 def interleaved_sum(n, f_odd, f_even):
@@ -76,7 +75,11 @@ def interleaved_sum(n, f_odd, f_even):
     >>> [type(x).__name__ for x in ast.walk(tree) if type(x).__name__ in banned]
     []
     """
-    "*** YOUR CODE HERE ***"
+
+    def helper(k, first, second):
+        return 0 if k > n else first(k) + helper(k + 1, second, first)
+
+    return helper(1, f_odd, f_even)
 
 
 def next_smaller_coin(coin):
@@ -87,6 +90,7 @@ def next_smaller_coin(coin):
         return 5
     elif coin == 5:
         return 1
+
 
 def count_coins(total):
     """Return the number of ways to make change.
@@ -109,7 +113,19 @@ def count_coins(total):
     >>> [type(x).__name__ for x in ast.walk(tree) if type(x).__name__ in ('For', 'While')]
     []
     """
-    "*** YOUR CODE HERE ***"
+
+    def helper(n, m):
+        if n == 0:
+            return 1  # A valid solution was found.
+        elif n < 0:
+            return 0  # Too many coins were selected.
+        elif m is None:
+            return 0  # No more available coins.
+        else:
+            # Use at least one m or No m is used at all.
+            return helper(n - m, m) + helper(n, next_smaller_coin(m))
+
+    return helper(total, 25)
 
 
 def max_subseq(n, t):
@@ -138,12 +154,15 @@ def max_subseq(n, t):
     >>> [type(x).__name__ for x in ast.walk(tree) if type(x).__name__ in ('For', 'While')]
     []
     """
-    "*** YOUR CODE HERE ***"
+    if t <= 0 or n <= 0:
+        return 0
+    return max(max_subseq(n // 10, t - 1) * 10 + n % 10, max_subseq(n // 10, t))
 
 
 def print_move(origin, destination):
     """Print instructions to move a disk."""
     print("Move the top disk from rod", origin, "to rod", destination)
+
 
 def move_stack(n, start, end):
     """Print the moves required to move n disks on the start pole to the end
@@ -190,4 +209,4 @@ def make_anonymous_factorial():
     >>> 'make_anonymous_factorial' in ast.dump(body[-1])
     False
     """
-    return 'YOUR_EXPRESSION_HERE'
+    return "YOUR_EXPRESSION_HERE"
