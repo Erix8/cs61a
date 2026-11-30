@@ -175,7 +175,9 @@ def always_roll(n):
     """
     assert n >= 0 and n <= 10
 
-    "*** YOUR CODE HERE ***"
+    def always_roll_n(score, opponent_score):
+        return n
+    return always_roll_n
 
 
 def catch_up(score, opponent_score):
@@ -205,7 +207,12 @@ def is_always_roll(strategy, goal=GOAL):
     >>> is_always_roll(catch_up)
     False
     """
-    "*** YOUR CODE HERE ***"
+    num_rolls = strategy(0, 0)
+    for score in range(goal):
+        for opponent_score in range(goal):
+            if num_rolls != strategy(score, opponent_score):
+                return False
+    return True
 
 
 def make_averaged(func_to_average, iterations=1000):
@@ -219,8 +226,12 @@ def make_averaged(func_to_average, iterations=1000):
     >>> averaged_dice(1, dice)  # The avg of 10 4's, 10 2's, 10 5's, and 10 1's
     3.0
     """
-
-    "*** YOUR CODE HERE ***"
+    def averaged_func(*args):
+        sum = 0
+        for _ in range(iterations):
+            sum += func_to_average(*args)
+        return sum / iterations
+    return averaged_func
 
 
 def max_scoring_num_rolls(dice=six_sided, iterations=1000):
@@ -231,7 +242,14 @@ def max_scoring_num_rolls(dice=six_sided, iterations=1000):
     >>> max_scoring_num_rolls(dice)
     1
     """
-    "*** YOUR CODE HERE ***"
+    max_avg, num_rolls = 0, 0
+    averaged_dice = make_averaged(roll_dice, iterations)
+    for i in range(1, 11):
+        avg = averaged_dice(i, dice)
+        if avg > max_avg:
+            num_rolls = i
+        max_avg = max(max_avg, avg)
+    return num_rolls
 
 
 def winner(strategy0, strategy1):
@@ -255,7 +273,7 @@ def average_win_rate(strategy, baseline=always_roll(6)):
 
 def run_experiments():
     """Run a series of strategy experiments and report results."""
-    six_sided_max = max_scoring_num_rolls(six_sided)
+    six_sided_max = max_scoring_num_rolls(six_sided, iterations=500000)
     print("Max scoring num rolls for six-sided dice:", six_sided_max)
 
     print("always_roll(6) win rate:", average_win_rate(always_roll(6)))  # near 0.5
@@ -275,16 +293,14 @@ def boar_strategy(score, opponent_score, threshold=11, num_rolls=6):
     """This strategy returns 0 dice if Boar Brawl gives at least THRESHOLD
     points, and returns NUM_ROLLS otherwise. Ignore the Sus Fuss rule.
     """
-    "*** YOUR CODE HERE ***"
-    return num_rolls  # Remove this line once implemented.
+    return 0 if boar_brawl(score, opponent_score) >= threshold else num_rolls
 
 
 def sus_strategy(score, opponent_score, threshold=11, num_rolls=6):
     """This strategy returns 0 dice when rolling 0 increases the score by at least
     THRESHOLD points, and returns NUM_ROLLS otherwise. Consider both the Boar Brawl and
     Sus Fuss rules."""
-    "*** YOUR CODE HERE ***"
-    return num_rolls  # Remove this line once implemented.
+    return 0 if sus_update(0, score, opponent_score) >= score + threshold else num_rolls
 
 
 def final_strategy(score, opponent_score):
