@@ -1,6 +1,6 @@
 """Homework 3: Recursion."""
 
-from operator import sub, mul
+from operator import mul, sub
 
 
 def num_eights(n):
@@ -209,4 +209,6 @@ def make_anonymous_factorial():
     >>> 'make_anonymous_factorial' in ast.dump(body[-1])
     False
     """
-    return "YOUR_EXPRESSION_HERE"
+    return (lambda f: lambda n: f(f, n))(  # noqa: PLC3002
+        lambda self, n: 1 if n == 0 else mul(n, self(self, sub(n, 1)))
+    )
