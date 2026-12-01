@@ -100,7 +100,7 @@ def flatten(s: list[list | int]) -> list[int]:
     return flattened
 
 
-def ten_pairs(n):
+def ten_pairs(n: int) -> int:
     """Return the number of ten-pairs within positive integer n.
 
     >>> ten_pairs(7823952) # 7+3, 8+2, and 8+2
@@ -110,19 +110,19 @@ def ten_pairs(n):
     >>> ten_pairs(9641469) # 9+1, 6+4, 6+4, 4+6, 1+9, 4+6
     6
     """
-    "*** YOUR CODE HERE ***"
+    return ten_pairs(n // 10) + count_digit(n // 10, 10 - (n % 10)) if n > 0 else 0
 
 
-def count_digit(n, digit):
+def count_digit(n: int, digit: int) -> int:
     """Return how many times digit appears in n.
 
     >>> count_digit(55055, 5) # digit 5 appears 4 times in 55055
     4
     """
-    "*** YOUR CODE HERE ***"
+    return int(n % 10 == digit) + count_digit(n // 10, digit) if n > 0 else 0
 
 
-def make_onion(f, g):
+def make_onion(f: Callable, g: Callable) -> Callable:
     """Return a function can_reach(x, y, limit) that returns
     whether some call expression containing only f, g, and x with
     up to limit calls will give the result y.
@@ -149,10 +149,10 @@ def make_onion(f, g):
 
     def can_reach(x, y, limit):
         if limit < 0:
-            return ____
+            return False
         elif x == y:
-            return ____
+            return True
         else:
-            return can_reach(____, ____, limit - 1) or can_reach(____, ____, limit - 1)
+            return can_reach(f(x), y, limit - 1) or can_reach(g(x), y, limit - 1)
 
     return can_reach
