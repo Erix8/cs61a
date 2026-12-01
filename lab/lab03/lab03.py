@@ -1,10 +1,10 @@
 """Lab 3: Lists."""
 
-
+from collections.abc import Callable
 from math import sqrt
 
 
-def print_if(s, f):
+def print_if(s: list[int], f: Callable[[int], int]):
     """Print each element of s for which f returns a true value.
 
     >>> print_if([3, 4, 5, 6], lambda n: n > 4)
@@ -17,10 +17,10 @@ def print_if(s, f):
     None
     """
     for x in s:
-        "*** YOUR CODE HERE ***"
+        print(x) if f(x) else None
 
 
-def close(s, k):
+def close(s: list[int], k: int) -> int:
     """Return how many elements of s are within k of their index.
 
     >>> t = [6, 2, 4, 3, 5]
@@ -36,11 +36,12 @@ def close(s, k):
     assert k >= 0
     count = 0
     for i in range(len(s)):  # Use a range to loop over indices
-        "*** YOUR CODE HERE ***"
+        if s[i] <= k + i and s[i] >= k - i:
+            count += 1
     return count
 
 
-def squares(s):
+def squares(s: list[int]) -> list[int]:
     """Returns a new list containing square roots of the elements of the
     original list that are perfect squares.
 
@@ -51,10 +52,10 @@ def squares(s):
     >>> squares(seq)
     []
     """
-    return [___ for n in s if ___]
+    return [round(sqrt(n)) for n in s if sqrt(n) == round(sqrt(n))]
 
 
-def double_eights(n):
+def double_eights(n: int) -> bool:
     """Returns whether or not n has two digits in row that
     are the number 8.
 
@@ -73,10 +74,14 @@ def double_eights(n):
     >>> double_eights(1077)
     False
     """
-    "*** YOUR CODE HERE ***"
+    return (
+        False
+        if n < 10
+        else (n % 10 == 8 and n % 100 // 10 == 8) or double_eights(n // 10)
+    )
 
 
-def flatten(s):
+def flatten(s: list[list | int]) -> list[int]:
     """Returns a flattened version of list s, which contains lists and integers.
 
     >>> flatten([1, 2, 3])
@@ -89,7 +94,10 @@ def flatten(s):
     >>> deep                                # input list should be unchanged
     [1, [[2], 3], 4, [[[[5], 6]], 7]]
     """
-    "*** YOUR CODE HERE ***"
+    flattened = []
+    for i in s:
+        flattened += flatten(i) if type(i) == list else [i]
+    return flattened
 
 
 def ten_pairs(n):
@@ -138,6 +146,7 @@ def make_onion(f, g):
     >>> can_reach_string("peach", "folding", 4)   # Not possible
     False
     """
+
     def can_reach(x, y, limit):
         if limit < 0:
             return ____
@@ -145,4 +154,5 @@ def make_onion(f, g):
             return ____
         else:
             return can_reach(____, ____, limit - 1) or can_reach(____, ____, limit - 1)
+
     return can_reach
