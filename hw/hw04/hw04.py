@@ -45,8 +45,9 @@ def total_mass(m: Structure) -> int:
     >>> total_mass(v)
     9
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return 0
+    if isinstance(m, Planet):
+        return m.mass
+    return total_mass(m.left.end) + total_mass(m.right.end)
 
 def balanced(m: Structure) -> bool:
     """Return whether m is balanced.
@@ -64,8 +65,13 @@ def balanced(m: Structure) -> bool:
     >>> balanced(Mobile(Arm(1, p), Arm(1, v)))
     False
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return False
+    if isinstance(m, Planet):
+        return True
+    elif isinstance(m, Mobile):
+        left_torque = total_mass(m.left.end) * m.left.length
+        right_torque = total_mass(m.right.end) * m.right.length
+        both_balanced = balanced(m.left.end) and balanced(m.right.end)
+        return both_balanced and left_torque == right_torque
 
 
 def interleave[T](s: LinkedList[T], t: LinkedList[T]) -> LinkedList[T]:
@@ -84,8 +90,12 @@ def interleave[T](s: LinkedList[T], t: LinkedList[T]) -> LinkedList[T]:
     >>> print(Link(evens, Link(odds)))  # should not change
     ((2 4 6 8) (1 3))
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return ()
+    if isinstance(s, Link):
+        return Link(s.first, interleave(t, s.rest))
+    elif isinstance(t, Link):
+        return Link(t.first, interleave(t.rest, s))
+    else:
+        return ()
 
 
 @dataclass
@@ -137,8 +147,14 @@ def knapsack(treasures: list[Treasure], max_weight: int) -> LinkedList[Treasure]
     >>> knapsack([], 3)
     ()
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return ()
+    t, m = treasures, max_weight
+    if not treasures or max_weight <=0:
+        return ()
+    with_first = ()
+    if treasures[0].weight <= max_weight:
+        with_first = Link(treasures[0], knapsack(t[1:], m - t[0].weight))
+    without_first = knapsack(treasures[1:], max_weight)
+    return max(with_first, without_first, key = total_worth)
 
 
 def berry_finder(t: Tree) -> bool:
@@ -157,8 +173,10 @@ def berry_finder(t: Tree) -> bool:
     >>> berry_finder(t)
     True
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return False
+    if t.label == "berry":
+        return True
+    berries = [b for b in t.branches if berry_finder(b)]
+    return len(berries) > 0
 
 
 def max_path_sum(t: Tree[int]) -> int:
@@ -177,5 +195,4 @@ def max_path_sum(t: Tree[int]) -> int:
     >>> max_path_sum(w) # -3
     -3
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return 0
+    return t.label + max([0] + [max_path_sum(b) for b in t.branches])
