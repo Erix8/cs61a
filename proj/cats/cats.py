@@ -150,7 +150,16 @@ def memo_diff(diff_function):
     cache = {}
 
     def memoized(typed, source, limit):
-        "*** YOUR CODE HERE ***"
+        immutable_args = (typed, source)
+        if immutable_args in cache:
+            value, cached_limit = cache[immutable_args]
+            # Within-budget results are exact and work for any future limit.
+            # Over-budget results are reusable only for equal/smaller limits.
+            if value <= cached_limit or limit <= cached_limit:
+                return value
+        value = diff_function(typed, source, limit)
+        cache[immutable_args] = (value, limit)
+        return value
 
     return memoized
 
@@ -159,7 +168,7 @@ def memo_diff(diff_function):
 # Phase 2 #
 ###########
 
-
+@memo
 def autocorrect(
     typed_word: str, word_list: list[str], diff_function, limit: int
 ) -> str:
@@ -187,7 +196,7 @@ def autocorrect(
     closest = min(word_list, key=diff)
     return closest if diff(closest) <= limit else typed_word
 
-
+@memo_diff
 def furry_fixes(typed: str, source: str, limit: int) -> int:
     """A diff function for autocorrect that determines how many letters
     in TYPED need to be substituted to create SOURCE, then adds the difference in
@@ -217,11 +226,13 @@ def furry_fixes(typed: str, source: str, limit: int) -> int:
     else:
         return furry_fixes(typed[1:], source[1:], limit)
 
-# Correction Speed: 222450.90895412912 wpm
-# Correctly Corrected: 421 words
-# Incorrectly Corrected: 407 words
-# Uncorrected: 112 words
+# score.py with random.seed(42):
+# Correction Speed: 78748.62576993868 wpm
+# Correctly Corrected: 432 words
+# Incorrectly Corrected: 446 words
+# Uncorrected: 62 words
 
+@memo_diff
 def minimum_mewtations(typed: str, source: str, limit: int) -> int:
     """A diff function for autocorrect that computes the edit distance from TYPED to SOURCE.
     This function takes in a string TYPED, a string SOURCE, and a number LIMIT.
@@ -239,7 +250,11 @@ def minimum_mewtations(typed: str, source: str, limit: int) -> int:
     >>> minimum_mewtations("ckiteus", "kittens", big_limit) # ckiteus -> kiteus -> kitteus -> kittens
     3
     """
-    if limit < 0 or not typed or not source:
+    if limit < 0:
+        return 1     # Any positive result exceeds a negative budget.
+    if abs(len(typed) - len(source)) > limit:
+        return limit + 1
+    if not typed or not source:
         return abs(len(typed) - len(source))
     if typed[0] == source[0]:
         return minimum_mewtations(typed[1:], source[1:], limit)
@@ -249,10 +264,11 @@ def minimum_mewtations(typed: str, source: str, limit: int) -> int:
         substitute = 1 + minimum_mewtations(typed[1:], source[1:], limit - 1)
         return min(add, remove, substitute)
 
-# Correction Speed: 468.55342084030724 wpm
-# Correctly Corrected: 227 words
-# Incorrectly Corrected: 96 words
-# Uncorrected: 29 words
+# score.py with random.seed(42):
+# Correction Speed: 4852.33758746551 wpm
+# Correctly Corrected: 571 words
+# Incorrectly Corrected: 308 words
+# Uncorrected: 61 words
 
 # Ignore the line below
 minimum_mewtations = count(minimum_mewtations)  # type: ignore
@@ -264,7 +280,7 @@ _TYPOGRAPHIC_EQUIVALENTS = {
 }
 
 
-@memo
+@memo_diff
 def final_diff(typed: str, source: str, limit: int) -> int:
     """Return weighted edit distance, or a value above LIMIT if over budget.
 
@@ -311,10 +327,10 @@ def final_diff(typed: str, source: str, limit: int) -> int:
         best = min(best, swap)
     return best
 
-# score.py with random.seed(0):
-# Correction Speed: 2996.9120670855787 wpm
-# Correctly Corrected: 651 words
-# Incorrectly Corrected: 222 words
+# score.py with random.seed(42):
+# Correction Speed: 7221.13376003248 wpm
+# Correctly Corrected: 655 words
+# Incorrectly Corrected: 218 words
 # Uncorrected: 67 words
 
 
@@ -349,8 +365,15 @@ def report_progress(typed: list[str], source: list[str], user_id: int, upload) -
     ID: 3 Progress: 0.2
     0.2
     """
-    "*** YOUR CODE HERE ***"
-
+    assert len(typed) <= len(source)
+    correct = 0
+    for i in range(len(typed)):
+        if typed[i] != source[i]:
+            break
+        correct += (typed[i] == source[i])
+    progress = correct / len(source)
+    upload({"id": user_id, "progress": progress})
+    return progress
 
 def time_per_word(words: list[str], player_timestamps: list[list[int]]) -> dict:
     """Return a dictionary {'words': words, 'times': times} where times
@@ -371,8 +394,11 @@ def time_per_word(words: list[str], player_timestamps: list[list[int]]) -> dict:
     [[6, 3, 6, 2], [10, 6, 1, 2]]
     """
     tpp = player_timestamps  # A shorter name (for convenience)
-    "*** YOUR CODE HERE ***"
-    times = []  # You may remove this line
+    times = []
+    for i in range(len(tpp)):
+        times.append([])
+        for j in range(1, len(tpp[i])):
+            times[i].append(tpp[i][j] - tpp[i][j - 1])
     return {"words": words, "times": times}
 
 
@@ -398,7 +424,12 @@ def fastest_words(words_and_times: dict) -> list[list[str]]:
     words, times = words_and_times["words"], words_and_times["times"]
     player_indices = range(len(times))  # contains an *index* for each player
     word_indices = range(len(words))  # contains an *index* for each word
-    "*** YOUR CODE HERE ***"
+    fastests = [[] for _ in player_indices]
+    for j in word_indices:
+        time = lambda i, j=j: get_time(times, i, j)
+        idx = min(player_indices, key = time)
+        fastests[idx].append(words[j])
+    return fastests
 
 
 def check_words_and_times(words_and_times):
@@ -411,12 +442,12 @@ def check_words_and_times(words_and_times):
         and len(words_and_times) == 2
     )
     words, times = words_and_times["words"], words_and_times["times"]
-    assert all([type(w) == str for w in words]), "words should be a list of strings"
-    assert all([type(t) == list for t in times]), "times should be a list of lists"
-    assert all([isinstance(i, (int, float)) for t in times for i in t]), (
+    assert all(type(w) == str for w in words), "words should be a list of strings"
+    assert all(type(t) == list for t in times), "times should be a list of lists"
+    assert all(isinstance(i, (int, float)) for t in times for i in t), (
         "times lists should contain numbers"
     )
-    assert all([len(t) == len(words) for t in times]), (
+    assert all(len(t) == len(words) for t in times), (
         "There should be one word per time."
     )
 

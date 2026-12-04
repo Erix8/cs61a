@@ -14,7 +14,7 @@ if __name__ == '__main__':
         correct_words = list(correct_file.read().split())
 
     start_time = time.time()
-
+    random.seed(42)
     correct_words = list(test_dict.keys())
     random.shuffle(correct_words)
     correctly_corrected, incorrectly_corrected, not_corrected, trial_counter = 0, 0, 0, 0
