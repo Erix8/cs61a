@@ -23,11 +23,10 @@ def change[T](s: LinkedList[T], old: T, new: T) -> LinkedList[T]:
     >>> print(s)   # The original linked list s is unchanged.
     (1 2 3)
     """
-    if isinstance(s, Link):
-        first = new if s.first == old else s.first
-        return Link(first, change(s.rest, old, new))
-    else:
+    if not isinstance(s, Link):
         return ()
+    first = new if s.first == old else s.first
+    return Link(first, change(s.rest, old, new))
 
 
 def without(s: LinkedList, i: int) -> LinkedList:
@@ -45,13 +44,12 @@ def without(s: LinkedList, i: int) -> LinkedList:
     >>> without((), 0)
     ()
     """
-    if isinstance(s, Link):
-        if i == 0:
-            return without(s.rest, i - 1)
-        else: 
-            return Link(s.first, without(s.rest, i - 1))
-    else:
+    if not isinstance(s, Link):
         return ()
+    if i == 0:
+        return without(s.rest, i - 1)
+    else: 
+        return Link(s.first, without(s.rest, i - 1))
 
 
 def print_every_other(s: LinkedList) -> None:
@@ -115,14 +113,14 @@ def linked_sum(s: LinkedList[int], total: int) -> int:
     >>> linked_sum(Link(2, Link(4, Link(3))), 5)
     1
     """
-    if ____________________________:
+    if total == 0:
         return 1
-    elif ____________________________:
+    elif total < 0 or not isinstance(s, Link):
         return 0
     else:
-        with_first = ____________________________
-        without_first = ____________________________
-        return ____________________________
+        with_first = linked_sum(s, total - s.first)
+        without_first = linked_sum(s.rest, total)
+        return with_first + without_first
 
 
 def max_pair_sum(s: LinkedList[int]) -> int:
@@ -134,10 +132,10 @@ def max_pair_sum(s: LinkedList[int]) -> int:
     >>> max_pair_sum(L(3, L(4, L(5, L(3, L(4, L(5, L(6, L(3))))))))) # 3+4 + 3+4 + 6+3
     23
     """
-    if ____________________________:
+    if not isinstance(s, Link) or not isinstance(s.rest, Link):
         return 0
-    n = ____________________________
+    n = s.first + s.rest.first
     if not isinstance(s.rest.rest, Link):
         return n
     else:
-        return max(n + max_pair_sum(____________), max_pair_sum(____________))
+        return max(n + max_pair_sum(s.rest.rest.rest), max_pair_sum(s.rest))
