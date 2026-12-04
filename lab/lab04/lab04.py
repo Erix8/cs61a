@@ -2,6 +2,7 @@
 
 
 from __future__ import annotations
+
 from link import Link, LinkedList
 
 
@@ -22,8 +23,11 @@ def change[T](s: LinkedList[T], old: T, new: T) -> LinkedList[T]:
     >>> print(s)   # The original linked list s is unchanged.
     (1 2 3)
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return ()
+    if isinstance(s, Link):
+        first = new if s.first == old else s.first
+        return Link(first, change(s.rest, old, new))
+    else:
+        return ()
 
 
 def without(s: LinkedList, i: int) -> LinkedList:
@@ -41,8 +45,13 @@ def without(s: LinkedList, i: int) -> LinkedList:
     >>> without((), 0)
     ()
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return ()
+    if isinstance(s, Link):
+        if i == 0:
+            return without(s.rest, i - 1)
+        else: 
+            return Link(s.first, without(s.rest, i - 1))
+    else:
+        return ()
 
 
 def print_every_other(s: LinkedList) -> None:
@@ -60,7 +69,10 @@ def print_every_other(s: LinkedList) -> None:
     5
     >>> print_every_other(())
     """
-    "*** YOUR CODE HERE ***"
+    if isinstance(s, Link):
+        print(s.first)
+        if isinstance(s.rest, Link):
+            print_every_other(s.rest.rest)
 
 
 def store_digits(n: int) -> LinkedList[int]:
@@ -83,8 +95,11 @@ def store_digits(n: int) -> LinkedList[int]:
     ...  if isinstance(n, ast.Name) and n.id in ('str', 'reversed')]
     []
     """
-    "*** YOUR CODE HERE ***"  # replace the code below
-    return ()
+    s = ()
+    while n > 0:
+        s = Link(n % 10, s)
+        n //= 10
+    return s
 
 
 def linked_sum(s: LinkedList[int], total: int) -> int:
