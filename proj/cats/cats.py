@@ -1,17 +1,17 @@
 """Typing test implementation"""
 
+import random
+from datetime import datetime
+
+from ucb import interact, main, trace
 from utils import (
-    lower,
-    split,
-    remove_punctuation,
-    lines_from_file,
     count,
     deep_convert_to_tuple,
+    lines_from_file,
+    lower,
+    remove_punctuation,
+    split,
 )
-from ucb import main, interact, trace
-from datetime import datetime
-import random
-
 
 ###########
 # Phase 1 #
@@ -36,7 +36,13 @@ def pick(passages: list[str], select, k: int) -> str:
     >>> pick(ps, s, 2)
     ''
     """
-    "*** YOUR CODE HERE ***"
+    for p in passages:
+        if select(p):
+            if k == 0:
+                return p
+            else:
+                k -= 1
+    return ""
 
 
 def about(keywords: list[str]):
@@ -52,9 +58,16 @@ def about(keywords: list[str]):
     >>> pick(['Cute Dog!', 'That is a cat.', 'Nice pup.'], about_dogs, 1)
     'Nice pup.'
     """
-    assert all([lower(x) == x for x in keywords]), "keywords should be lowercase."
+    assert all(lower(x) == x for x in keywords), "keywords should be lowercase."
 
-    "*** YOUR CODE HERE ***"
+    def about_keywords(p: str) -> bool:
+        words = split(remove_punctuation(lower(p)))
+        for word in words:
+            if word in keywords:
+                return True
+        return False
+
+    return about_keywords
 
 
 def accuracy(typed: str, source: str) -> float:
@@ -82,7 +95,15 @@ def accuracy(typed: str, source: str) -> float:
     """
     typed_words = split(typed)
     source_words = split(source)
-    "*** YOUR CODE HERE ***"
+    if not typed_words and not source_words:
+        return 100.0  # If typed and source are all empty
+    if not typed_words and source_words:
+        return 0.0  # If typed is empty but source is not empty.
+    correct = 0.0
+    for i in range(min(len(typed_words), len(source_words))):
+        if typed_words[i] == source_words[i]:
+            correct += 1
+    return correct / len(typed_words) * 100
 
 
 def wpm(typed: str, elapsed: float) -> float:
@@ -98,7 +119,8 @@ def wpm(typed: str, elapsed: float) -> float:
     2.0
     """
     assert elapsed > 0, "Elapsed time must be positive"
-    "*** YOUR CODE HERE ***"
+    word_count = len(typed) / 5
+    return word_count / elapsed * 60.0
 
 
 ################
@@ -111,7 +133,9 @@ def memo(f):
     cache = {}
 
     def memoized(*args):
-        immutable_args = deep_convert_to_tuple(args)  # convert *args into a tuple representation
+        immutable_args = deep_convert_to_tuple(
+            args
+        )  # convert *args into a tuple representation
         if immutable_args not in cache:
             result = f(*immutable_args)
             cache[immutable_args] = result
@@ -136,7 +160,9 @@ def memo_diff(diff_function):
 ###########
 
 
-def autocorrect(typed_word: str, word_list: list[str], diff_function, limit: int) -> str:
+def autocorrect(
+    typed_word: str, word_list: list[str], diff_function, limit: int
+) -> str:
     """Returns the element of WORD_LIST that has the smallest difference
     from TYPED_WORD based on DIFF_FUNCTION. If multiple words are tied for the smallest difference,
     return the one that appears closest to the front of WORD_LIST. If the
@@ -155,7 +181,11 @@ def autocorrect(typed_word: str, word_list: list[str], diff_function, limit: int
     >>> autocorrect("tosting", ["testing", "asking", "fasting"], first_diff, 10)
     'testing'
     """
-    "*** YOUR CODE HERE ***"
+    if typed_word in word_list:
+        return typed_word
+    diff = lambda word: diff_function(typed_word, word, limit)
+    closest = min(word_list, key=diff)
+    return closest if diff(closest) <= limit else typed_word
 
 
 def furry_fixes(typed: str, source: str, limit: int) -> int:
@@ -180,9 +210,17 @@ def furry_fixes(typed: str, source: str, limit: int) -> int:
     >>> furry_fixes("rose", "hello", big_limit)   # Substitute: r->h, o->e, s->l, e->l, length difference of 1.
     5
     """
-    "*** YOUR CODE HERE ***"
-    assert False, 'Remove this line'
+    if limit < 0 or not typed or not source:
+        return abs(len(typed) - len(source))
+    if typed[0] != source[0]:
+        return 1 + furry_fixes(typed[1:], source[1:], limit - 1)
+    else:
+        return furry_fixes(typed[1:], source[1:], limit)
 
+# Correction Speed: 222450.90895412912 wpm
+# Correctly Corrected: 421 words
+# Incorrectly Corrected: 407 words
+# Uncorrected: 112 words
 
 def minimum_mewtations(typed: str, source: str, limit: int) -> int:
     """A diff function for autocorrect that computes the edit distance from TYPED to SOURCE.
@@ -201,29 +239,86 @@ def minimum_mewtations(typed: str, source: str, limit: int) -> int:
     >>> minimum_mewtations("ckiteus", "kittens", big_limit) # ckiteus -> kiteus -> kitteus -> kittens
     3
     """
-    assert False, 'Remove this line'
-    if ___________: # Base cases should go here, you may add more base cases as needed.
-        "*** YOUR CODE HERE ***"
-    # Recursive cases should go below here
-    if ___________: # Feel free to remove or add additional cases
-        "*** YOUR CODE HERE ***"
+    if limit < 0 or not typed or not source:
+        return abs(len(typed) - len(source))
+    if typed[0] == source[0]:
+        return minimum_mewtations(typed[1:], source[1:], limit)
     else:
-        add = ... # Fill in these lines
-        remove = ...
-        substitute = ...
-        "*** YOUR CODE HERE ***"
+        add = 1 + minimum_mewtations(typed[:], source[1:], limit - 1)
+        remove = 1 + minimum_mewtations(typed[1:], source[:], limit - 1)
+        substitute = 1 + minimum_mewtations(typed[1:], source[1:], limit - 1)
+        return min(add, remove, substitute)
+
+# Correction Speed: 468.55342084030724 wpm
+# Correctly Corrected: 227 words
+# Incorrectly Corrected: 96 words
+# Uncorrected: 29 words
 
 # Ignore the line below
 minimum_mewtations = count(minimum_mewtations)  # type: ignore
 
+_TYPOGRAPHIC_EQUIVALENTS = {
+    "‘": "'", "’": "'",
+    "“": '"', "”": '"',
+    "–": "-", "—": "-",
+}
 
+
+@memo
 def final_diff(typed: str, source: str, limit: int) -> int:
-    """A diff function that takes in a string TYPED, a string SOURCE, and a number LIMIT.
-    If you implement this function, it will be used."""
-    assert False, "Remove this line to use your final_diff function."
+    """Return weighted edit distance, or a value above LIMIT if over budget.
+
+    Ordinary edits and adjacent swaps cost 2. Case-only and typographic
+    substitutions cost 1; exact matches cost 0. Punctuation is retained.
+
+    >>> final_diff("iphone", "iPhone", 12)
+    1
+    >>> final_diff("iphone", "phone", 12)
+    2
+    >>> final_diff("it's", "it’s", 12)
+    1
+    >>> final_diff("teh", "the", 12)
+    2
+    """
+    if limit < 0:
+        return 1  # Any positive result exceeds a negative budget.
+    if 2 * abs(len(typed) - len(source)) > limit:
+        return limit + 1
+    if not typed or not source:
+        return 2 * abs(len(typed) - len(source))
+    if typed[0] == source[0]:
+        return final_diff(typed[1:], source[1:], limit)
+
+    typed_char, source_char = typed[0], source[0]
+    case_only = typed_char.casefold() == source_char.casefold()
+    same_punctuation = (
+        _TYPOGRAPHIC_EQUIVALENTS.get(typed_char, typed_char)
+        == _TYPOGRAPHIC_EQUIVALENTS.get(source_char, source_char)
+    )
+    substitution_cost = 1 if case_only or same_punctuation else 2
+
+    add = 2 + final_diff(typed, source[1:], limit - 2)
+    remove = 2 + final_diff(typed[1:], source, limit - 2)
+    substitute = substitution_cost + final_diff(
+        typed[1:], source[1:], limit - substitution_cost
+    )
+    best = min(add, remove, substitute)
+    if (
+        len(typed) >= 2 and len(source) >= 2
+        and typed[0] == source[1] and typed[1] == source[0]
+    ):
+        swap = 2 + final_diff(typed[2:], source[2:], limit - 2)
+        best = min(best, swap)
+    return best
+
+# score.py with random.seed(0):
+# Correction Speed: 2996.9120670855787 wpm
+# Correctly Corrected: 651 words
+# Incorrectly Corrected: 222 words
+# Uncorrected: 67 words
 
 
-FINAL_DIFF_LIMIT = 6  # REPLACE THIS WITH YOUR LIMIT
+FINAL_DIFF_LIMIT = 12  # Ordinary edits now cost 2, preserving the old budget of 6.
 
 
 ###########
@@ -278,7 +373,7 @@ def time_per_word(words: list[str], player_timestamps: list[list[int]]) -> dict:
     tpp = player_timestamps  # A shorter name (for convenience)
     "*** YOUR CODE HERE ***"
     times = []  # You may remove this line
-    return {'words': words, 'times': times}
+    return {"words": words, "times": times}
 
 
 def fastest_words(words_and_times: dict) -> list[list[str]]:
@@ -300,9 +395,9 @@ def fastest_words(words_and_times: dict) -> list[list[str]]:
     [4, 1, 6]
     """
     check_words_and_times(words_and_times)  # verify that the input is properly formed
-    words, times = words_and_times['words'], words_and_times['times']
+    words, times = words_and_times["words"], words_and_times["times"]
     player_indices = range(len(times))  # contains an *index* for each player
-    word_indices = range(len(words))    # contains an *index* for each word
+    word_indices = range(len(words))  # contains an *index* for each word
     "*** YOUR CODE HERE ***"
 
 
@@ -310,12 +405,20 @@ def check_words_and_times(words_and_times):
     """Check that words_and_times is a {'words': words, 'times': times} dictionary
     in which each element of times is a list of numbers the same length as words.
     """
-    assert 'words' in words_and_times and 'times' in words_and_times and len(words_and_times) == 2
-    words, times = words_and_times['words'], words_and_times['times']
+    assert (
+        "words" in words_and_times
+        and "times" in words_and_times
+        and len(words_and_times) == 2
+    )
+    words, times = words_and_times["words"], words_and_times["times"]
     assert all([type(w) == str for w in words]), "words should be a list of strings"
     assert all([type(t) == list for t in times]), "times should be a list of lists"
-    assert all([isinstance(i, (int, float)) for t in times for i in t]), "times lists should contain numbers"
-    assert all([len(t) == len(words) for t in times]), "There should be one word per time."
+    assert all([isinstance(i, (int, float)) for t in times for i in t]), (
+        "times lists should contain numbers"
+    )
+    assert all([len(t) == len(words) for t in times]), (
+        "There should be one word per time."
+    )
 
 
 def get_time(times, player_num, word_index):
@@ -323,8 +426,12 @@ def get_time(times, player_num, word_index):
     given a list of lists of times returned by time_per_word."""
     num_players = len(times)
     num_words = len(times[0])
-    assert word_index < len(times[0]), f"word_index {word_index} outside of 0 to {num_words-1}"
-    assert player_num < len(times), f"player_num {player_num} outside of 0 to {num_players-1}"
+    assert word_index < len(times[0]), (
+        f"word_index {word_index} outside of 0 to {num_words - 1}"
+    )
+    assert player_num < len(times), (
+        f"player_num {player_num} outside of 0 to {num_players - 1}"
+    )
     return times[player_num][word_index]
 
 
