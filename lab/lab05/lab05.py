@@ -36,8 +36,9 @@ def sprout_leaves[T](t: Tree[T], leaves: list[T]) -> Tree[T]:
         1
         2
   """
-  "*** YOUR CODE HERE ***"  # replace the code below
-  return t
+  if is_leaf(t):
+    return Tree(t.label, [Tree(leaf) for leaf in leaves])
+  return Tree(t.label, [sprout_leaves(b, leaves) for b in t.branches])
 
 
 def pathsum(t: Tree[int], n: int) -> bool:
@@ -50,8 +51,9 @@ def pathsum(t: Tree[int], n: int) -> bool:
   >>> pathsum(t, 5)  # A path that doesn't reach a leaf such as 2 -> 3 doesn't count
   False
   """
-  "*** YOUR CODE HERE ***"  # replace the code below
-  return False
+  if is_leaf(t):
+    return n - t.label == 0
+  return any(pathsum(b, n - t.label) for b in t.branches)
 
 
 def prune_leaves[T](t: Tree[T], vals: tuple[T, ...]) -> Tree[T] | None:
@@ -78,9 +80,14 @@ def prune_leaves[T](t: Tree[T], vals: tuple[T, ...]) -> Tree[T] | None:
       5
     6
   """
-  "*** YOUR CODE HERE ***"  # replace the code below
-  return None
-
+  if is_leaf(t):
+    return None if t.label in vals else t
+  new_branches = []
+  for b in t.branches:
+    pruned = prune_leaves(b, vals)
+    if pruned is not None:
+      new_branches.append(pruned)
+  return Tree(t.label, new_branches)
 
 def sum_tree(t: Tree[int]) -> int:
   """Add all elements in a tree.
@@ -89,8 +96,7 @@ def sum_tree(t: Tree[int]) -> int:
   >>> sum_tree(t)
   15
   """
-  "*** YOUR CODE HERE ***"  # replace the code below
-  return 0
+  return t.label + sum([sum_tree(b) for b in t.branches])
 
 def balanced(t: Tree[int]) -> bool:
   """Checks if each branch has same sum of all elements and
@@ -106,5 +112,4 @@ def balanced(t: Tree[int]) -> bool:
   >>> balanced(t)
   False
   """
-  "*** YOUR CODE HERE ***"  # replace the code below
-  return False
+  return all(sum_tree(b) == sum_tree(t.branches[0]) and balanced(b) for b in t.branches)
