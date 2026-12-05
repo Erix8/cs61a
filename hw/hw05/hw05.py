@@ -2,6 +2,7 @@
 
 
 from __future__ import annotations
+
 from link import Link, LinkedList
 
 
@@ -27,7 +28,11 @@ def deep_map(f, s: list) -> None:
     >>> s3 is s2[1]
     True
     """
-    "*** YOUR CODE HERE ***"
+    for i in range(len(s)):
+        if isinstance(s[i], list):
+            deep_map(f, s[i])
+        else: 
+            s[i] = f(s[i])
 
 
 def all_odd_sums(s: LinkedList[int]) -> list[int]:
@@ -45,7 +50,12 @@ def all_odd_sums(s: LinkedList[int]) -> list[int]:
     sums = []
     def f(s: LinkedList[int], total: int) -> None:
         """Append to sums each unique odd total + (a sum of some items in s)."""
-        "*** YOUR CODE HERE ***"
+        if not isinstance(s, Link):
+            if total % 2 == 1 and total not in sums:
+                sums.append(total)
+        else:
+            f(s.rest, total + s.first)
+            f(s.rest, total)
     f(s, 0)
     return sorted(sums)
 
@@ -71,5 +81,18 @@ def adder(x: list[int], y: list[int]) -> list[int]:
     [1, 0, 0, 0, 0, 0]
     """
     assert max(x + y) <= 9 and min(x + y) >= 0, 'x and y should contain only digits'
-    "*** YOUR CODE HERE ***"
+    y = y[:] # original y not changed.
+    while len(x) < len(y):
+        x.insert(0, 0)
+    while len(y) < len(x):
+        y.insert(0, 0)
+    carry = False
+    for idx in range(len(x) - 1, -1, -1):
+        x[idx] = x[idx] + y[idx] + carry
+        carry = False
+        if x[idx] >= 10:
+            carry = True
+        x[idx] %= 10
+    if carry:
+        x.insert(0, 1)
     return x
