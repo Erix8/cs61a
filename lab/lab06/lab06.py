@@ -26,7 +26,13 @@ def insert_items(s: list[int], before: int, after: int) -> list[int]:
     >>> large_s3 is large_s
     True
     """
-    "*** YOUR CODE HERE ***"
+    new_s = []
+    for x in s:
+        new_s.append(x)
+        if x == before:
+            new_s.append(after)
+    s[:] = new_s[:]
+    return s
 
 
 def group_by(s: list[int], fn) -> dict[int, list[int]]:
@@ -39,13 +45,13 @@ def group_by(s: list[int], fn) -> dict[int, list[int]]:
     >>> group_by(range(-3, 4), lambda x: x * x)
     {9: [-3, 3], 4: [-2, 2], 1: [-1, 1], 0: [0]}
     """
-    grouped = {}
-    for ____ in ____:
-        key = ____
+    grouped: dict[int, list[int]] = {}
+    for x in s:
+        key = fn(x)
         if key in grouped:
-            ____
+            grouped[key].append(x)
         else:
-            grouped[key] = ____
+            grouped[key] = [x]
     return grouped
 
 
@@ -85,10 +91,10 @@ class Mint:
 
     def create(self, coin) -> 'Coin':
         # Hint: coin is a class, such as Nickel or Dime, not an instance!
-        "*** YOUR CODE HERE ***"
+        return coin(self.year)
 
     def update(self) -> None:
-        "*** YOUR CODE HERE ***"
+        self.year = Mint.present_year
 
 class Coin:
     cents = None  # will be provided by subclasses, but not by Coin itself
@@ -98,7 +104,7 @@ class Coin:
 
     def worth(self) -> int:
         assert self.cents is not None
-        "*** YOUR CODE HERE ***"
+        return self.cents + max(Mint.present_year - self.year - 50, 0)
 
 class Nickel(Coin):
     cents = 5
@@ -146,14 +152,18 @@ class VendingMachine:
     """
     def __init__(self, product: str, price: int):
         """Set the product and its price, as well as other instance attributes."""
-        "*** YOUR CODE HERE ***"
+        self.product = product
+        self.price = price
+        self.stock = 0
+        self.balance = 0
 
     def restock(self, n: int) -> str:
         """Add n to the stock and return a message about the updated stock level.
 
         E.g., Current candy stock: 3
         """
-        "*** YOUR CODE HERE ***"
+        self.stock += n
+        return f"Current {self.product} stock: {self.stock}"
 
     def add_funds(self, n: int) -> str:
         """If the machine is out of stock, return a message informing the user to restock
@@ -165,7 +175,11 @@ class VendingMachine:
 
         E.g., Current balance: $4
         """
-        "*** YOUR CODE HERE ***"
+        if self.stock <= 0:
+            return f"Nothing left to vend. Please restock. Here is your ${n}."
+        self.balance += n
+        return f"Current balance: ${self.balance}"
+        
 
     def vend(self) -> str:
         """Dispense the product if there is sufficient stock and funds and
@@ -178,4 +192,16 @@ class VendingMachine:
         E.g., Nothing left to vend. Please restock.
               Please add $3 more funds.
         """
-        "*** YOUR CODE HERE ***"
+        if self.stock <= 0:
+            return "Nothing left to vend. Please restock."
+        elif self.balance < self.price:
+            return f"Please add ${self.price - self.balance} more funds."
+        change = self.balance - self.price
+        self.balance = 0
+        self.stock -= 1
+        if change == 0:
+            return f"Here is your {self.product}."
+        else:
+            return f"Here is your {self.product} and ${change} change."
+
+
