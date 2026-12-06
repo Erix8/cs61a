@@ -27,6 +27,8 @@ class Place:
         self.ant: Ant | None = None
         self.entrance: Place | None = None
         # Phase 1: Add an entrance to the exit
+        if isinstance(exit, Place):
+            exit.entrance = self
         "*** YOUR CODE HERE ***"
 
     def add_insect(self, insect: Insect) -> None:
@@ -95,7 +97,7 @@ class Insect:
 
     def __repr__(self) -> str:
         cname = type(self).__name__
-        return '{0}({1}, {2})'.format(cname, self.health, self.place)
+        return f'{cname}({self.health}, {self.place})'
 
 
 class Ant(Insect):
@@ -115,24 +117,29 @@ class Ant(Insect):
         return False
 
     def store_ant(self, ant: Ant) -> None:
-        assert False, "{0} cannot contain an ant".format(self)
+        assert False, f"{self} cannot contain an ant"
 
     def remove_ant(self, ant: Ant) -> None:
-        assert False, "{0} cannot contain an ant".format(self)
+        assert False, f"{self} cannot contain an ant"
 
     def add_to(self, place: Place) -> None:
         if place.ant is None:
             place.ant = self
         else:
-            "*** YOUR CODE HERE ***"
-            assert place.ant is None, 'Too many ants in {0}'.format(place)
+            if place.ant.can_contain(self):
+                place.ant.store_ant(self)
+            elif self.can_contain(place.ant):
+                self.store_ant(place.ant)
+                place.ant = self
+            else:
+                assert place.ant is None, f'Too many ants in {place}'
         Insect.add_to(self, place)
 
     def remove_from(self, place: Place) -> None:
         if place.ant is self:
             place.ant = None
         elif place.ant is None:
-            assert False, '{0} is not in {1}'.format(self, place)
+            assert False, f'{self} is not in {place}'
         else:
             place.ant.remove_ant(self)
         Insect.remove_from(self, place)
@@ -147,14 +154,14 @@ class HarvesterAnt(Ant):
 
     name = 'Harvester'
     implemented = True
-    # OVERRIDE CLASS ATTRIBUTES HERE
+    food_cost = 2
 
     def action(self, gamestate: GameState) -> None:
         """Produce 1 additional food for the colony.
 
         gamestate -- The GameState, used to access game state information.
         """
-        "*** YOUR CODE HERE ***"
+        gamestate.food += 1
 
 
 class ThrowerAnt(Ant):
@@ -163,7 +170,9 @@ class ThrowerAnt(Ant):
     name = 'Thrower'
     implemented = True
     damage = 1
-    # ADD/OVERRIDE CLASS ATTRIBUTES HERE
+    food_cost = 3
+    min_reach = 0
+    max_reach = float("inf")
 
     def nearest_bee(self) -> Bee | None:
         """Return a random Bee from the nearest Place (excluding the Hive) that contains Bees and is reachable from
@@ -173,8 +182,14 @@ class ThrowerAnt(Ant):
         """
         if not self.place:
             return None  # An Ant that is not in a Place has no nearest Bee
-        "*** YOUR CODE HERE ***"
-        return random_bee(self.place.bees) # REPLACE THIS LINE
+        nearest = self.place
+        reached = 0
+        while isinstance(nearest, Place) and not nearest.is_hive:
+            if nearest.bees and self.min_reach <= reached <= self.max_reach:
+                return random_bee(nearest.bees)
+            nearest = nearest.entrance
+            reached += 1
+        return None
 
     def throw_at(self, target: Bee | None) -> None:
         """Throw a leaf at the target Bee, reducing its health."""
@@ -189,7 +204,7 @@ class ThrowerAnt(Ant):
 def random_bee(bees: list[Bee]) -> Bee | None:
     """Return a random bee from a list of bees, or return None if bees is empty."""
     assert isinstance(bees, list), \
-        "random_bee's argument should be a list but was a %s" % type(bees).__name__
+        f"random_bee's argument should be a list but was a {type(bees).__name__}"
     if bees:
         return random.choice(bees)
 
@@ -203,9 +218,8 @@ class ShortThrower(ThrowerAnt):
 
     name = 'Short'
     food_cost = 2
-    # OVERRIDE CLASS ATTRIBUTES HERE
-    "*** YOUR CODE HERE ***"
-    implemented = False   # Change to True to view in the GUI
+    max_reach = 3
+    implemented = True   # Change to True to view in the GUI
 
 
 class LongThrower(ThrowerAnt):
@@ -213,9 +227,8 @@ class LongThrower(ThrowerAnt):
 
     name = 'Long'
     food_cost = 2
-    # OVERRIDE CLASS ATTRIBUTES HERE
-    "*** YOUR CODE HERE ***"
-    implemented = False   # Change to True to view in the GUI
+    min_reach = 5
+    implemented = True   # Change to True to view in the GUI
 
 
 class FireAnt(Ant):
@@ -224,9 +237,7 @@ class FireAnt(Ant):
     name = 'Fire'
     damage = 3
     food_cost = 5
-    # OVERRIDE CLASS ATTRIBUTES HERE
-    "*** YOUR CODE HERE ***"
-    implemented = False   # Change to True to view in the GUI
+    implemented = True   # Change to True to view in the GUI
 
     def __init__(self, health: int = 3) -> None:
         """Create an Ant with a HEALTH quantity."""
@@ -239,13 +250,45 @@ class FireAnt(Ant):
         Make sure to reduce the health of each bee in the current place, and apply
         the additional damage if the fire ant dies.
         """
-        "*** YOUR CODE HERE ***"
+        extra_damage = self.damage if self.health - amount <= 0 else 0
+        if isinstance(self.place, Place):
+            bees = self.place.bees[:]
+            for bee in bees:
+                bee.reduce_health(amount + extra_damage)
+        super().reduce_health(amount)
 
-"*** YOUR CODE HERE ***"
-# The WallAnt class
 
-"*** YOUR CODE HERE ***"
-# The HungryAnt Class
+class WallAnt(Ant):
+    name = 'Wall'
+    food_cost = 4
+    implemented = True   # Change to True to view in the GUI
+    
+    def __init__(self, health: int = 4) -> None:
+        """Create an Ant with a HEALTH quantity."""
+        super().__init__(health)
+
+
+class HungryAnt(Ant):
+    name = "Hungry"
+    food_cost = 4
+    chew_cooldown = 3
+    implemented = True   # Change to True to view in the GUI
+
+    def __init__(self, health: int = 1) -> None:
+        """Create an Ant with a HEALTH quantity."""
+        super().__init__(health)
+        self.cooldown = 0
+
+    def action(self, gamestate: GameState) -> None:
+        """Throw a leaf at the nearest Bee in range."""
+        if self.cooldown == 0:
+            if isinstance(self.place, Place):
+                bee = random_bee(self.place.bees)
+                if isinstance(bee, Bee):
+                    bee.reduce_health(bee.health)
+                    self.cooldown = self.chew_cooldown
+        else:
+            self.cooldown -= 1
 
 
 class ContainerAnt(Ant):
@@ -259,14 +302,14 @@ class ContainerAnt(Ant):
         self.ant_contained = None
 
     def can_contain(self, other: Ant) -> bool:
-        "*** YOUR CODE HERE ***"
+        return not (isinstance(self.ant_contained, Ant) or other.is_container)
 
     def store_ant(self, ant: Ant) -> None:
-        "*** YOUR CODE HERE ***"
+        self.ant_contained = ant
 
     def remove_ant(self, ant: Ant) -> None:
         if self.ant_contained is not ant:
-            assert False, "{} does not contain {}".format(self, ant)
+            assert False, f"{self} does not contain {ant}"
         self.ant_contained = None
 
     def remove_from(self, place: Place) -> None:
@@ -280,7 +323,8 @@ class ContainerAnt(Ant):
             Ant.remove_from(self, place)
 
     def action(self, gamestate: GameState) -> None:
-        "*** YOUR CODE HERE ***"
+        if isinstance(self.ant_contained, Ant):
+            self.ant_contained.action(gamestate)
 
 
 class ProtectorAnt(ContainerAnt):
@@ -288,12 +332,28 @@ class ProtectorAnt(ContainerAnt):
 
     name = 'Protector'
     food_cost = 4
-    # OVERRIDE CLASS ATTRIBUTES HERE
-    "*** YOUR CODE HERE ***"
-    implemented = False   # Change to True to view in the GUI
+    implemented = True   # Change to True to view in the GUI
 
-"*** YOUR CODE HERE ***"
-# The TankAnt class
+    def __init__(self, health: int = 2) -> None:
+        super().__init__(health)
+
+class TankAnt(ContainerAnt):
+    """ProtectorAnt provides protection to other Ants."""
+
+    name = 'Tank'
+    food_cost = 6
+    damage = 1
+    implemented = True   # Change to True to view in the GUI
+
+    def __init__(self, health: int = 2) -> None:
+        super().__init__(health)
+
+    def action(self, gamestate: GameState) -> None:
+        if isinstance(self.place, Place):
+            bees = self.place.bees[:]
+            for bee in bees:
+                bee.reduce_health(self.damage)
+        return super().action(gamestate)
 
 
 class Water(Place):
@@ -655,7 +715,7 @@ class GameState:
         return self.ants + self.bees
 
     def __str__(self) -> str:
-        status = ' (Food: {0}, Time: {1})'.format(self.food, self.time)
+        status = f' (Food: {self.food}, Time: {self.time})'
         return str([str(i) for i in self.ants + self.bees]) + status
 
 
@@ -735,9 +795,9 @@ def wet_layout(
         exit = queen
         for step in range(length):
             if moat_frequency != 0 and (step + 1) % moat_frequency == 0:
-                exit = Water('water_{0}_{1}'.format(tunnel, step), exit)
+                exit = Water(f'water_{tunnel}_{step}', exit)
             else:
-                exit = Place('tunnel_{0}_{1}'.format(tunnel, step), exit)
+                exit = Place(f'tunnel_{tunnel}_{step}', exit)
             register_place(exit, step == length - 1)
 
 
