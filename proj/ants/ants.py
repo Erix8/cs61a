@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 
 
 class Place:
-    """A Place holds insects and has an exit to another Place."""
+    """Hold insects, with an exit toward the base and an entrance toward the Hive."""
 
     is_hive = False
 
@@ -27,6 +27,7 @@ class Place:
         self.bees: list[Bee] = []
         self.ant: Ant | None = None
         self.entrance: Place | None = None
+        # Link the existing exit back to this newly created place.
         if isinstance(exit, Place):
             exit.entrance = self
 
@@ -145,7 +146,7 @@ class Ant(Insect):
         Insect.remove_from(self, place)
 
     def double(self) -> None:
-        """Double this ants's damage, if it has not already been doubled."""
+        """Double this ant's damage once, even across repeated queen actions."""
         if not self.doubled:
             self.damage *= 2
             self.doubled = True
@@ -177,10 +178,10 @@ class ThrowerAnt(Ant):
     max_reach = float("inf")
 
     def nearest_bee(self) -> Bee | None:
-        """Return a random Bee from the nearest Place (excluding the Hive) that contains Bees and is reachable from
-        the ThrowerAnt's Place by following entrances.
+        """Return a random Bee from the nearest non-Hive Place within range.
 
-        This method returns None if there is no such Bee (or none in range).
+        Follow entrances, counting the current Place as distance zero. Both
+        min_reach and max_reach are inclusive. Return None if no target exists.
         """
         if not self.place:
             return None  # An Ant that is not in a Place has no nearest Bee
@@ -223,7 +224,7 @@ class ShortThrower(ThrowerAnt):
     name = "Short"
     food_cost = 2
     max_reach = 3
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
 
 class LongThrower(ThrowerAnt):
@@ -232,39 +233,41 @@ class LongThrower(ThrowerAnt):
     name = "Long"
     food_cost = 2
     min_reach = 5
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
 
 class FireAnt(Ant):
-    """FireAnt cooks any Bee in its Place when it expires."""
+    """Reflect incoming damage to all nearby Bees, with extra damage on death."""
 
     name = "Fire"
     damage = 3
     food_cost = 5
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def __init__(self, health: int = 3) -> None:
         """Create an Ant with a HEALTH quantity."""
         super().__init__(health)
 
     def reduce_health(self, amount: float) -> None:
-        """Reduce health by AMOUNT, and remove the FireAnt from its place if it
-        has no health remaining.
+        """Reflect AMOUNT to each Bee in this Place, then reduce this ant's health.
 
-        Make sure to reduce the health of each bee in the current place, and apply
-        the additional damage if the fire ant dies.
+        A lethal hit also deals self.damage to each Bee. A queen doubles only
+        this extra damage, not the reflected AMOUNT.
         """
         extra_damage = self.damage if self.health - amount <= 0 else 0
         if isinstance(self.place, Place):
+            # A dying Bee removes itself, so iterate over a snapshot.
             for bee in self.place.bees[:]:
                 bee.reduce_health(amount + extra_damage)
         super().reduce_health(amount)
 
 
 class WallAnt(Ant):
+    """Block Bees with high health and take no action each turn."""
+
     name = "Wall"
     food_cost = 4
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def __init__(self, health: int = 4) -> None:
         """Create an Ant with a HEALTH quantity."""
@@ -272,10 +275,12 @@ class WallAnt(Ant):
 
 
 class HungryAnt(Ant):
+    """Eat one random Bee in this Place, then spend chew_cooldown turns chewing."""
+
     name = "Hungry"
     food_cost = 4
     chew_cooldown = 3
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def __init__(self, health: int = 1) -> None:
         """Create an Ant with a HEALTH quantity."""
@@ -283,7 +288,7 @@ class HungryAnt(Ant):
         self.cooldown = 0
 
     def action(self, gamestate: GameState) -> None:
-        """Throw a leaf at the nearest Bee in range."""
+        """Chew for one turn, or eat a Bee if one is available and reset cooldown."""
         if self.cooldown == 0:
             if isinstance(self.place, Place):
                 bee = random_bee(self.place.bees)
@@ -306,9 +311,11 @@ class ContainerAnt(Ant):
         self.ant_contained = None
 
     def can_contain(self, other: Ant) -> bool:
+        """Return whether this empty container can hold the non-container OTHER."""
         return not (isinstance(self.ant_contained, Ant) or other.is_container)
 
     def store_ant(self, ant: Ant) -> None:
+        """Store ANT; the caller is responsible for checking can_contain first."""
         self.ant_contained = ant
 
     def remove_ant(self, ant: Ant) -> None:
@@ -327,6 +334,7 @@ class ContainerAnt(Ant):
             Ant.remove_from(self, place)
 
     def action(self, gamestate: GameState) -> None:
+        """Let the contained ant act, if one is present."""
         if isinstance(self.ant_contained, Ant):
             self.ant_contained.action(gamestate)
 
@@ -336,7 +344,7 @@ class ProtectorAnt(ContainerAnt):
 
     name = "Protector"
     food_cost = 4
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def __init__(self, health: int = 2) -> None:
         super().__init__(health)
@@ -348,13 +356,15 @@ class TankAnt(ContainerAnt):
     name = "Tank"
     food_cost = 6
     damage = 1
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def __init__(self, health: int = 2) -> None:
         super().__init__(health)
 
     def action(self, gamestate: GameState) -> None:
+        """Damage every Bee in this Place, then let the contained ant act."""
         if isinstance(self.place, Place):
+            # Damage may remove Bees from the original list.
             for bee in self.place.bees[:]:
                 bee.reduce_health(self.damage)
         return super().action(gamestate)
@@ -372,10 +382,12 @@ class Water(Place):
 
 
 class ScubaThrower(ThrowerAnt):
+    """A waterproof ThrowerAnt that can survive in Water."""
+
     name = "Scuba"
     food_cost = 6
     is_waterproof = True
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
 
 class QueenAnt(ThrowerAnt):
@@ -383,11 +395,13 @@ class QueenAnt(ThrowerAnt):
 
     name = "Queen"
     food_cost = 7
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def action(self, gamestate: GameState) -> None:
-        """A queen ant throws a leaf, but also doubles the damage of ants
-        in her tunnel.
+        """Throw a leaf and double each ant behind this queen at most once.
+
+        Follow exits toward the base, boosting containers and their contents.
+        Ants in this queen's own Place or other tunnels are not boosted.
         """
         super().action(gamestate)
         if isinstance(self.place, Place):
@@ -417,18 +431,25 @@ class QueenAnt(ThrowerAnt):
 
 
 class SlowThrower(ThrowerAnt):
-    """ThrowerAnt that causes Slow on Bees."""
+    """Refresh a Bee's five-turn slow effect, allowing actions on even times."""
 
     name = "Slow"
     food_cost = 6
     slowed_turns = 5
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def throw_at(self, target: Bee | None) -> None:
+        """Replace TARGET's action with a wrapper, resetting its slow duration.
+
+        Odd times consume a slow turn without calling Bee.action. Once the
+        duration expires, every call runs Bee.action again. None has no effect.
+        """
         if target is not None:
+            # Reset rather than add turns when syrup hits the same Bee again.
             target.slow_turns = 5
 
             def slowed_action(gamestate: GameState) -> None:
+                # Both active and frozen turns count toward the slow duration.
                 if target.slow_turns > 0:
                     target.slow_turns -= 1
                     if gamestate.time % 2 == 0:
@@ -445,9 +466,10 @@ class ScaryThrower(ThrowerAnt):
     name = "Scary"
     food_cost = 6
     scared_turns = 2
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def throw_at(self, target: Bee | None) -> None:
+        """Scare TARGET for two action opportunities, unless it was scared before."""
         if target is not None:
             target.scare(self.scared_turns)
 
@@ -459,29 +481,36 @@ class NinjaAnt(Ant):
     damage = 1
     food_cost = 5
     blocks_path = False
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def action(self, gamestate: GameState) -> None:
+        """Damage all Bees in this Place, using a snapshot as Bees may die."""
         if self.place:
             for bee in self.place.bees[:]:
                 bee.reduce_health(self.damage)
 
 
 class LaserAnt(ThrowerAnt):
-    """ThrowerAnt that damages all Insects standing in its path."""
+    """Damage ants and Bees ahead, losing power with distance and lifetime hits."""
 
     name = "Laser"
     food_cost = 10
     damage = 2
     distance_ratio = 0.25
     battery_ratio = 0.0625
-    implemented = True  # Change to True to view in the GUI
+    implemented = True
 
     def __init__(self, health: int = 1) -> None:
         super().__init__(health)
+        # Count positive-damage hits across all turns, not just the current shot.
         self.insects_shot = 0
 
     def insects_in_front(self) -> dict[Insect, int]:
+        """Map each target to its distance, including this Place at distance zero.
+
+        Include containers and contained ants, but exclude this LaserAnt and
+        all insects in the Hive. The resulting snapshot survives target removal.
+        """
         insects: dict[Insect, int] = {}
         distance = 0
         if self.place:
@@ -491,6 +520,7 @@ class LaserAnt(ThrowerAnt):
                     insects[place.ant] = distance
                     if isinstance(place.ant, ContainerAnt) and place.ant.ant_contained:
                         contained = place.ant.ant_contained
+                        # This LaserAnt may itself be inside a container.
                         if contained is not self:
                             insects[contained] = distance
                 for bee in place.bees:
@@ -500,17 +530,22 @@ class LaserAnt(ThrowerAnt):
         return insects
 
     def calculate_damage(self, distance: int) -> float:
+        """Return nonnegative damage after distance and prior-hit reductions.
+
+        This calculation does not consume battery; action records actual hits.
+        """
         damage = self.damage - self.distance_ratio * distance
         damage -= self.battery_ratio * self.insects_shot
         return max(damage, 0)
 
     def action(self, gamestate: GameState) -> None:
+        """Attack each target, updating battery usage before the next target."""
         insects_and_distances = self.insects_in_front()
         LaserAnt.play_sound_effect()  # laser beam sound effect
         for insect, distance in insects_and_distances.items():
             damage = self.calculate_damage(distance)
-            insect.reduce_health(damage)
-            if damage:
+            if damage > 0:
+                insect.reduce_health(damage)
                 self.insects_shot += 1
 
     @classmethod
@@ -532,9 +567,10 @@ class Bee(Insect):
     has_been_scared = False
     slow_turns = 0
     scare_turns = 0
+    # Immutable defaults become per-Bee state when assigned through an instance.
 
     def sting(self, ant: Ant) -> None:
-        """Attack an ANT, reducing its health by 1."""
+        """Attack ANT, reducing its health by this Bee's damage."""
         ant.reduce_health(self.damage)
 
     def move_to(self, place: Place | None) -> None:
@@ -546,8 +582,8 @@ class Bee(Insect):
             place.add_insect(self)
 
     def blocked(self) -> bool:
-        """Return True if this Bee cannot advance to the next Place."""
-        # Special handling for NinjaAnt
+        """Return whether a path-blocking ant occupies this Bee's current Place."""
+        # NinjaAnts allow Bees to pass without being stung.
         return (
             self.place is not None
             and self.place.ant is not None
@@ -555,10 +591,11 @@ class Bee(Insect):
         )
 
     def action(self, gamestate: GameState) -> None:
-        """A Bee's action stings the Ant that blocks its exit if it is blocked,
-        or moves to the exit of its current place otherwise.
+        """Sting a blocking ant, or move toward the base (away if scared).
 
-        gamestate -- The GameState, used to access game state information.
+        Each scared action consumes one attempt, even if blocked or beside the
+        Hive. SlowThrower's wrapper skips this method on frozen turns, so those
+        turns neither sting nor consume a scared attempt.
         """
         destination = None
         if self.place:
@@ -583,9 +620,9 @@ class Bee(Insect):
         super().remove_from(place)
 
     def scare(self, length: int) -> None:
-        """
-        If this Bee has not been scared before, cause it to attempt to
-        go backwards LENGTH times.
+        """Scare a placed Bee for LENGTH action opportunities, at most once.
+
+        Expiring fear never resets has_been_scared, so later hits have no effect.
         """
         if not self.has_been_scared and self.place:
             self.scare_turns = length
@@ -654,7 +691,7 @@ class GameState:
     Attributes:
     time -- elapsed time
     food -- the colony's available food total
-    places -- A list of all places in the colony (including a Hive)
+    places -- An ordered mapping from names to places (including the Hive)
     bee_entrances -- A list of places that bees can enter
     """
 
@@ -668,7 +705,7 @@ class GameState:
         dimensions: tuple[int, int],
         food: int = 2,
     ) -> None:
-        """Create an GameState for simulating a game.
+        """Create a GameState for simulating a game.
 
         Arguments:
         beehive -- a Hive full of bees
@@ -859,7 +896,7 @@ def wet_layout(
     length: int = 9,
     moat_frequency: int = 3,
 ) -> None:
-    """Register a mix of wet and and dry places."""
+    """Register a mix of wet and dry places."""
     for tunnel in range(tunnels):
         exit = queen
         for step in range(length):
