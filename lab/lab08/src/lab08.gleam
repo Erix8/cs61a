@@ -12,8 +12,7 @@ pub fn fit_from(total: Int, n: Int, k: Int) -> Bool {
   case total, n {
     0, 0 -> True
     _, _ if total < k * k -> False
-    // YOUR CODE HERE (replace the code below)
-    _, _ -> todo
+    _, _ -> fit_from(total - k * k, n - 1, k + 1) || fit_from(total, n, k + 1)
   }
 }
 
@@ -21,8 +20,8 @@ pub fn fit_from(total: Int, n: Int, k: Int) -> Bool {
 pub fn remove(s: List(Int), x: Int) -> List(Int) {
   case s {
     [] -> []
-    // YOUR CODE HERE (replace the code below)
-    [first, ..rest] -> todo
+    [first, ..rest] if first == x -> remove(rest, x)
+    [first, ..rest] -> [first, ..remove(rest, x)]
   }
 }
 
@@ -30,15 +29,18 @@ pub fn remove(s: List(Int), x: Int) -> List(Int) {
 /// the last list has 3 items when the length of `s` is odd and at least 3.
 /// If `s` has fewer than 2 items, the result is a list containing just `s`.
 pub fn pair_up(s: List(a)) -> List(List(a)) {
-  // YOUR CODE HERE (replace the code below)
-  todo
+  case s {
+    [_, _, _] -> [s]
+    [_, _] -> [s]
+    [s1, s2, ..rest] -> [[s1, s2], ..pair_up(rest)]
+    _ -> [s]
+  }
 }
 
 /// The shortest rope of the digits of `n` in which the numbers in each list
 /// are increasing, where `n` is positive.
 pub fn up(n: Int) -> List(List(Int)) {
-  // YOUR CODE HERE (replace the code below)
-  up_helper(n / 10, todo)
+  up_helper(n / 10, [[n % 10]])
 }
 
 /// The rope `result` with the digits of `n` added to its front.
@@ -46,11 +48,12 @@ pub fn up_helper(n: Int, result: List(List(Int))) -> List(List(Int)) {
   let first = n % 10
   case n, result {
     0, _ -> result
-    // YOUR CODE HERE (replace the code below)
-    _, _ -> todo
+    _, [[second, ..rest1], ..rest] if first < second ->
+      up_helper(n / 10, [[first, second, ..rest1], ..rest])
+    _, _ -> up_helper(n / 10, [[first], ..result])
   }
 }
 
 pub fn main() {
-  echo "Try calling your functions here, then run this code with gleam run"
+  echo "Hello Gleam!"
 }
