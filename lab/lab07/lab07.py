@@ -25,7 +25,15 @@ def count_occurrences(t: Iterator[int], n: int, x: int) -> int:
     >>> count_occurrences(v, 6, 6)
     2
     """
-    "*** YOUR CODE HERE ***"
+    count = 0
+    for _ in range(n):
+        try:
+            item = next(t)
+        except StopIteration:
+            break
+        if item == x:
+            count += 1
+    return count
 
 
 def repeated(t: Iterator[int], k: int) -> int:
@@ -48,7 +56,17 @@ def repeated(t: Iterator[int], k: int) -> int:
     2
     """
     assert k > 1
-    "*** YOUR CODE HERE ***"
+    last = next(t)
+    count = 1
+    for item in t:
+        if item == last:
+            count += 1
+        else:
+            last = item
+            count = 1
+        if count == k:
+            return item
+    raise ValueError
 
 
 def hailstone(n):
@@ -60,7 +78,11 @@ def hailstone(n):
     >>> next(hail_gen)
     4
     """
-    "*** YOUR CODE HERE ***"
+    yield n
+    if n % 2 == 0:
+        yield from hailstone(n // 2)
+    else:
+        yield from hailstone(n * 3 + 1)
 
 
 def merge(a, b):
@@ -82,11 +104,14 @@ def merge(a, b):
     next_a, next_b = next(a), next(b)
     while True:
         if next_a == next_b:
-            "*** YOUR CODE HERE ***"
+            yield next_a
+            next_a, next_b = next(a), next(b)
         elif next_a < next_b:
-            "*** YOUR CODE HERE ***"
+            yield next_a
+            next_a = next(a)
         else:
-            "*** YOUR CODE HERE ***"
+            yield next_b
+            next_b = next(b)
 
 
 def squares(total: int, k: int) -> Iterator[list[int]]:
@@ -99,8 +124,8 @@ def squares(total: int, k: int) -> Iterator[list[int]]:
     """
     assert total > 0 and k > 0
     if total == k * k:
-        yield ____
+        yield [k*k]
     elif total > k * k:
-        for s in ____:
-            yield ____
+        for s in squares(total - k*k, k):
+            yield s + [k*k]
         yield from squares(total, k + 1)
