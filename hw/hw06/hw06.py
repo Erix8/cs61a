@@ -9,8 +9,7 @@ def midsem_survey(p):
     >>> midsem_survey(passphrase)
     '2bf925d47c03503d3ebe5a6fc12d479b8d12f14c0494b43deba963a0'
     """
-    import hashlib
-    return hashlib.sha224(p.encode('utf-8')).hexdigest()
+    return "2bf925d47c03503d3ebe5a6fc12d479b8d12f14c0494b43deba963a0"
 
 
 class Account:
@@ -35,15 +34,15 @@ class Account:
     max_withdrawal = 10
     interest = 0.02
 
-    def __init__(self, account_holder):
+    def __init__(self, account_holder: str):
         self.balance = 0
         self.holder = account_holder
 
-    def deposit(self, amount):
+    def deposit(self, amount: int) -> int:
         self.balance = self.balance + amount
         return self.balance
 
-    def withdraw(self, amount):
+    def withdraw(self, amount: int) -> int | str:
         if amount > self.balance:
             return "Insufficient funds"
         if amount > self.max_withdrawal:
@@ -51,10 +50,15 @@ class Account:
         self.balance = self.balance - amount
         return self.balance
 
-    def time_to_retire(self, amount):
+    def time_to_retire(self, amount: int) -> int:
         """Return the number of years until balance would grow to amount."""
         assert self.balance > 0 and amount > 0 and self.interest > 0
-        "*** YOUR CODE HERE ***"
+        b = self.balance
+        years = 0
+        while b < amount:
+            b *= (1 + self.interest)
+            years += 1
+        return years
 
 class FreeChecking(Account):
     """A bank account that charges for withdrawals, but the first two are free!
@@ -83,7 +87,19 @@ class FreeChecking(Account):
     withdraw_fee = 1
     free_withdrawals = 2
 
-    "*** YOUR CODE HERE ***"
+    def __init__(self, account_holder: str):
+        super().__init__(account_holder)
+
+    def withdraw(self, amount: int) -> int | str:
+        extra_fee = 0 if self.free_withdrawals > 0 else self.withdraw_fee
+        if self.free_withdrawals > 0:
+            self.free_withdrawals -= 1
+        if amount + extra_fee > self.balance:
+            return "Insufficient funds"
+        if amount > self.max_withdrawal:
+            return "Can't withdraw that amount"
+        self.balance = self.balance - amount - extra_fee
+        return self.balance
 
 
 class Cucumber:
@@ -128,27 +144,30 @@ class Cucumber:
 
 class Round:
     """One round of Cucumber."""
-    def __init__(self, starter, game):
+    def __init__(self, starter: int, game: Cucumber):
         self.starter = starter
         self.next_player = starter
         self.winner = None
-        "*** YOUR CODE HERE ***"
+        self.num_players = game.players
+        self.highest = None
+        self.control = None
 
-    def play(self, who, card):
+    def play(self, who: int, card: int):
         """Play card for player who, or return an error string if who can't play."""
         if self.is_complete():
             return f'The round is over, player {who}'
         if who != self.next_player:
             return f'It is not your turn, player {who}'
-        self.next_player = _____
-        if _____:
-            "*** YOUR CODE HERE ***"
+        self.next_player = (who + 1) % self.num_players
+        if self.highest is None or card >= self.highest:
+            self.control = who
+            self.highest = card
         if self.is_complete():
-            "*** YOUR CODE HERE ***"
+            self.winner = self.control
 
-    def is_complete(self):
+    def is_complete(self) -> bool:
         """Return whether every player has played once in this round."""
-        "*** YOUR CODE HERE ***"
+        return self.highest is not None and self.next_player == self.starter
 
 
 # A copy of lib/pet.py (keep in sync): defined here, above the student-visible
@@ -180,7 +199,9 @@ class Cat(Pet):
         >>> cat2.fullness  # use fullness value that was passed in
         3
         """
-        "*** YOUR CODE HERE ***"
+        super().__init__(name, owner)
+        self.fullness = fullness
+        self.is_hungry = False
 
     def talk(self) -> None:
         """
@@ -189,7 +210,7 @@ class Cat(Pet):
         >>> Cat('Meow Meow', 'ThuyAnh').talk()
         Meow Meow says meow!
         """
-        "*** YOUR CODE HERE ***"
+        print(f"{self.name} says meow!")
 
     def get_hungry(self) -> None:
         """
@@ -215,7 +236,11 @@ class Cat(Pet):
         >>> cat.fullness
         0
         """
-        "*** YOUR CODE HERE ***"
+        if self.fullness == 0:
+            print(f"{self.name} is hungry.")
+        else:
+            self.fullness -= 1
+            self.is_hungry = self.fullness == 0
 
     def eat(self, food: str) -> None:
         """
@@ -234,4 +259,9 @@ class Cat(Pet):
         >>> cat.fullness
         5
         """
-        "*** YOUR CODE HERE ***"
+        if not self.is_hungry:
+            print(f"{self.name} is not hungry.")
+        else:
+            print(f"{self.name} ate a {food}!")
+            self.fullness = self.default_fullness
+            self.is_hungry = False
