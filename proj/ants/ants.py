@@ -6,8 +6,6 @@ import random
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
 
-from ucb import interact, main, trace
-
 ################
 # Core Classes #
 ################
@@ -29,10 +27,8 @@ class Place:
         self.bees: list[Bee] = []
         self.ant: Ant | None = None
         self.entrance: Place | None = None
-        # Phase 1: Add an entrance to the exit
         if isinstance(exit, Place):
             exit.entrance = self
-        "*** YOUR CODE HERE ***"
 
     def add_insect(self, insect: Insect) -> None:
         """Asks the insect to add itself to this place. This method exists so
@@ -111,6 +107,7 @@ class Ant(Insect):
     food_cost = 0
     is_container = False
     damage = 0
+    blocks_path = True
 
     def __init__(self, health: int = 1) -> None:
         super().__init__(health)
@@ -259,8 +256,7 @@ class FireAnt(Ant):
         """
         extra_damage = self.damage if self.health - amount <= 0 else 0
         if isinstance(self.place, Place):
-            bees = self.place.bees[:]
-            for bee in bees:
+            for bee in self.place.bees[:]:
                 bee.reduce_health(amount + extra_damage)
         super().reduce_health(amount)
 
@@ -359,8 +355,7 @@ class TankAnt(ContainerAnt):
 
     def action(self, gamestate: GameState) -> None:
         if isinstance(self.place, Place):
-            bees = self.place.bees[:]
-            for bee in bees:
+            for bee in self.place.bees[:]:
                 bee.reduce_health(self.damage)
         return super().action(gamestate)
 
@@ -426,11 +421,22 @@ class SlowThrower(ThrowerAnt):
 
     name = "Slow"
     food_cost = 6
-    "*** YOUR CODE HERE ***"
-    implemented = False  # Change to True to view in the GUI
+    slowed_turns = 5
+    implemented = True  # Change to True to view in the GUI
 
     def throw_at(self, target: Bee | None) -> None:
-        "*** YOUR CODE HERE ***"
+        if target is not None:
+            target.slow_turns = 5
+
+            def slowed_action(gamestate: GameState) -> None:
+                if target.slow_turns > 0:
+                    target.slow_turns -= 1
+                    if gamestate.time % 2 == 0:
+                        return Bee.action(target, gamestate)
+                else:
+                    return Bee.action(target, gamestate)
+
+            target.action = slowed_action
 
 
 class ScaryThrower(ThrowerAnt):
@@ -438,11 +444,12 @@ class ScaryThrower(ThrowerAnt):
 
     name = "Scary"
     food_cost = 6
-    "*** YOUR CODE HERE ***"
-    implemented = False  # Change to True to view in the GUI
+    scared_turns = 2
+    implemented = True  # Change to True to view in the GUI
 
     def throw_at(self, target: Bee | None) -> None:
-        "*** YOUR CODE HERE ***"
+        if target is not None:
+            target.scare(self.scared_turns)
 
 
 class NinjaAnt(Ant):
@@ -451,12 +458,13 @@ class NinjaAnt(Ant):
     name = "Ninja"
     damage = 1
     food_cost = 5
-    # OVERRIDE CLASS ATTRIBUTES HERE
-    "*** YOUR CODE HERE ***"
-    implemented = False  # Change to True to view in the GUI
+    blocks_path = False
+    implemented = True  # Change to True to view in the GUI
 
     def action(self, gamestate: GameState) -> None:
-        "*** YOUR CODE HERE ***"
+        if self.place:
+            for bee in self.place.bees[:]:
+                bee.reduce_health(self.damage)
 
 
 class LaserAnt(ThrowerAnt):
@@ -464,21 +472,37 @@ class LaserAnt(ThrowerAnt):
 
     name = "Laser"
     food_cost = 10
-    # OVERRIDE CLASS ATTRIBUTES HERE
-    "*** YOUR CODE HERE ***"
-    implemented = False  # Change to True to view in the GUI
+    damage = 2
+    distance_ratio = 0.25
+    battery_ratio = 0.0625
+    implemented = True  # Change to True to view in the GUI
 
     def __init__(self, health: int = 1) -> None:
         super().__init__(health)
         self.insects_shot = 0
 
-    def insects_in_front(self) -> dict[Bee, int]:
-        "*** YOUR CODE HERE ***"
-        return {}
+    def insects_in_front(self) -> dict[Insect, int]:
+        insects: dict[Insect, int] = {}
+        distance = 0
+        if self.place:
+            place = self.place
+            while isinstance(place, Place) and not place.is_hive:
+                if place.ant and place.ant is not self:
+                    insects[place.ant] = distance
+                    if isinstance(place.ant, ContainerAnt) and place.ant.ant_contained:
+                        contained = place.ant.ant_contained
+                        if contained is not self:
+                            insects[contained] = distance
+                for bee in place.bees:
+                    insects[bee] = distance
+                place = place.entrance
+                distance += 1
+        return insects
 
     def calculate_damage(self, distance: int) -> float:
-        "*** YOUR CODE HERE ***"
-        return 0
+        damage = self.damage - self.distance_ratio * distance
+        damage -= self.battery_ratio * self.insects_shot
+        return max(damage, 0)
 
     def action(self, gamestate: GameState) -> None:
         insects_and_distances = self.insects_in_front()
@@ -492,7 +516,6 @@ class LaserAnt(ThrowerAnt):
     @classmethod
     def play_sound_effect(cls) -> None:
         """Play laser sound effect. Decorated in gui.py"""
-        pass
 
 
 ########
@@ -506,6 +529,9 @@ class Bee(Insect):
     name = "Bee"
     damage = 1
     is_waterproof = True
+    has_been_scared = False
+    slow_turns = 0
+    scare_turns = 0
 
     def sting(self, ant: Ant) -> None:
         """Attack an ANT, reducing its health by 1."""
@@ -522,8 +548,11 @@ class Bee(Insect):
     def blocked(self) -> bool:
         """Return True if this Bee cannot advance to the next Place."""
         # Special handling for NinjaAnt
-        "*** YOUR CODE HERE ***"
-        return self.place is not None and self.place.ant is not None
+        return (
+            self.place is not None
+            and self.place.ant is not None
+            and self.place.ant.blocks_path
+        )
 
     def action(self, gamestate: GameState) -> None:
         """A Bee's action stings the Ant that blocks its exit if it is blocked,
@@ -534,6 +563,11 @@ class Bee(Insect):
         destination = None
         if self.place:
             destination = self.place.exit
+            if self.scare_turns > 0:
+                self.scare_turns -= 1
+                destination = self.place.entrance
+                if destination is not None and destination.is_hive:
+                    destination = None
 
         if self.blocked() and self.place and self.place.ant:
             self.sting(self.place.ant)
@@ -553,7 +587,9 @@ class Bee(Insect):
         If this Bee has not been scared before, cause it to attempt to
         go backwards LENGTH times.
         """
-        "*** YOUR CODE HERE ***"
+        if not self.has_been_scared and self.place:
+            self.scare_turns = length
+            self.has_been_scared = True
 
 
 class Wasp(Bee):
@@ -575,7 +611,6 @@ class Boss(Wasp):
     @classmethod
     def play_sound_effect(cls) -> None:
         "Play sound effect when boss arrives! Decorated in gui.py"
-        pass
 
 
 class Hive(Place):
@@ -734,12 +769,10 @@ class GameState:
     @staticmethod
     def display_notification(message: str) -> None:
         """Display a notification! Decorated in gui.py for GUI support"""
-        pass
 
     @classmethod
     def play_win_sound(cls) -> None:
         """Play the sound effect when ants win! Decorated in gui.py"""
-        pass
 
     @property
     def ants(self) -> list[Ant]:
@@ -805,19 +838,13 @@ def bee_types() -> list[type[Bee]]:
 class GameOverException(Exception):
     """Base game over Exception."""
 
-    pass
-
 
 class AntsWinException(GameOverException):
     """Exception to signal that the ants win."""
 
-    pass
-
 
 class AntsLoseException(GameOverException):
     """Exception to signal that the ants lose."""
-
-    pass
 
 
 ###########
