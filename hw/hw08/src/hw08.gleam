@@ -48,8 +48,18 @@ pub fn calculate(operator: Operator, a: Int, b: Int) -> Int {
 
 /// An expression written out, with every Binary expression in parentheses.
 pub fn to_string(expr: Expr) -> String {
-  // YOUR CODE HERE (replace the code below)
-  todo
+  case expr {
+    Var(var) -> var
+    N(n) -> int.to_string(n)
+    Binary(operator, left, right) ->
+      "("
+      <> to_string(left)
+      <> " "
+      <> symbol(operator)
+      <> " "
+      <> to_string(right)
+      <> ")"
+  }
 }
 
 pub type EvalError {
@@ -64,12 +74,16 @@ pub fn eval(expr: Expr, bindings: Dict(String, Int)) -> Result(Int, EvalError) {
   case expr {
     Binary(operator, left, right) ->
       case eval(left, bindings), eval(right, bindings) {
-        // YOUR CODE HERE (replace the code below)
-        Ok(a), Ok(b) -> todo
+        Ok(a), Ok(b) -> Ok(calculate(operator, a, b))
         Error(e), _ | _, Error(e) -> Error(e)
       }
-    // YOUR CODE HERE (replace the code below)
-    _ -> todo
+    Var(var) -> {
+      case dict.get(bindings, var) {
+        Ok(value) -> Ok(value)
+        Error(Nil) -> Error(NameNotFound(var))
+      }
+    }
+    N(n) -> Ok(n)
   }
 }
 
@@ -92,8 +106,7 @@ pub fn make_fn(params: List(String), body: Expr) -> Result(UserFn, FnError) {
   case find_duplicates(params) {
     [] ->
       case find_unbound(body, params) {
-        // YOUR CODE HERE (replace the code below)
-        [] -> todo
+        [] -> Ok(UserFn(params, body))
         s -> Error(VariablesNotBound(list.unique(s)))
       }
     s -> Error(DuplicateParameterNames(list.unique(s)))
@@ -102,22 +115,53 @@ pub fn make_fn(params: List(String), body: Expr) -> Result(UserFn, FnError) {
 
 /// Every name that appears in `params` more than once.
 pub fn find_duplicates(params: List(String)) -> List(String) {
-  // YOUR CODE HERE (replace the code below)
-  todo
+  case params {
+    [param, ..rest] -> {
+      let rest_duplicates = find_duplicates(rest)
+      case list.contains(rest, param) {
+        // May list a param name more than once.
+        True -> [param, ..rest_duplicates]
+        _ -> rest_duplicates
+      }
+    }
+    _ -> []
+  }
 }
 
 /// Every variable in `expr` that is not one of `params`.
 pub fn find_unbound(expr: Expr, params: List(String)) -> List(String) {
-  // YOUR CODE HERE (replace the code below)
-  todo
+  case expr {
+    Var(var) -> {
+      case list.contains(params, var) {
+        False -> [var]
+        _ -> []
+      }
+    }
+    Binary(_, left, right) -> {
+      let left_unbounds = find_unbound(left, params)
+      let right_unbounds = find_unbound(right, params)
+      // May list a variable name more than once.
+      list.append(left_unbounds, right_unbounds)
+    }
+    _ -> []
+  }
 }
 
 /// The value of the body of `f` when each parameter is bound to the argument
 /// in the same position in `args`, or an error if the number of arguments is
 /// wrong or the body has a variable that isn't a parameter.
 pub fn apply(f: UserFn, args: List(Int)) -> Result(Int, EvalError) {
-  // YOUR CODE HERE (replace the code below)
-  todo
+  let params_len = list.length(f.params)
+  let args_len = list.length(args)
+  case params_len == args_len {
+    False -> Error(WrongArgumentCount(params_len, args_len))
+    _ -> {
+      case eval(f.body, dict.from_list(list.zip(f.params, args))) {
+        Ok(result) -> Ok(result)
+        Error(e) -> Error(e)
+      }
+    }
+  }
 }
 
 pub fn main() {
