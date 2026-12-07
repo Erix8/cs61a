@@ -1,0 +1,48 @@
+body {
+  font-family: sans-serif;
+  text-align: center;
+}
+
+.scoreboard {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+}
+
+.score-card {
+  width: 150px;
+  border: solid black 2px;
+  font-weight: bold;
+}
+
+.score-number {
+  font-size: 36pt;
+  padding: 20px;
+}
+
+.score-label {
+  color: white;
+  background: #17a2b8;
+}
+
+.choices button {
+  font-size: 48pt;
+  margin: 10px;
+}
+
+.hands {
+  font-size: 36pt;
+}
+
+.reset {
+  font-size: 1rem;
+}
+
+.ago {
+  min-height: 1lh;
+}
+
+.button {
+  font-size: 1rem;
+  margin: 0 8px;
+}
