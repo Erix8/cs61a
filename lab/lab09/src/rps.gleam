@@ -28,6 +28,7 @@ pub type Message {
   UserClickedReset
   UserClickedPrevious
   UserClickedNext
+  UserClickedContinueHere
 }
 
 /// The model that results from a message. UserChose plays a round of
@@ -49,6 +50,19 @@ pub fn update(model: Model, message: Message) -> Model {
         model.rounds,
         model.back - 1,
       )
+    UserClickedContinueHere -> {
+      let rounds = list.drop(model.rounds, model.back)
+      Model(
+        list.fold(rounds, 0, fn(score, round) {
+          score + point(round.you, round.computer)
+        }),
+        list.fold(rounds, 0, fn(score, round) {
+          score + point(round.computer, round.you)
+        }),
+        rounds,
+        0,
+      )
+    }
     UserChose(your_choice) -> {
       let computer_choice = agent.computer_choice(model.rounds)
       Model(
@@ -122,6 +136,16 @@ pub fn view(model: Model) -> Element(Message) {
         html.text("Next round"),
       ],
     ),
+    html.button(
+      [
+        attribute.class("button"),
+        attribute.disabled(model.back <= 0),
+        event.on_click(UserClickedContinueHere),
+      ],
+      [
+        html.text("Continue from here"),
+      ],
+    ),
     html.button([attribute.class("button"), event.on_click(UserClickedReset)], [
       html.text("Start over"),
     ]),
@@ -149,7 +173,6 @@ pub fn emoji(choice: Choice) -> String {
 
 /// A button for each choice, showing its emoji. Clicking one sends UserChose.
 pub fn view_buttons() -> Element(Message) {
-  // YOUR CODE HERE (replace the code below)
   html.div(
     [attribute.class("choices")],
     list.map([Rock, Paper, Scissors], fn(choice) {
