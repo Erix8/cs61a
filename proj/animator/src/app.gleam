@@ -1,6 +1,7 @@
 //// Animator -- an application for program-generated drawings.
 
 import builtins
+import data
 import drawing
 import editor
 import errors
@@ -8,6 +9,7 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/result
+import gleam/string
 import lustre
 import lustre/attribute as attr
 import lustre/effect.{type Effect}
@@ -45,6 +47,8 @@ pub type Model {
     output: String,
     shape_slider: Int,
     speed: Float,
+    library: data.Library,
+    naming_drawing: Bool,
   )
 }
 
@@ -52,6 +56,9 @@ pub type Msg {
   SetCode(String)
   SetShapeSlider(String)
   SetSpeed(String)
+  LibraryLoaded(data.Library)
+  SelectDrawing(String)
+  DrawingNamed(String)
 
   // Layout controls
   ToggleCode
@@ -61,12 +68,17 @@ pub type Msg {
 
 pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
   #(
-    Model(source: "", code_open: True, output: "", shape_slider: 10, speed: 1.0),
+    Model(
+      source: "",
+      code_open: True,
+      output: "",
+      shape_slider: 10,
+      speed: 1.0,
+      library: data.defaults(),
+      naming_drawing: False,
+    ),
     // Effects that happen automatically at the start go here.
-    effect.batch([
-      editor.mount(default_code, SetCode),
-      effect.from(fn(dispatch) { dispatch(SetCode(default_code)) }),
-    ]),
+    effect.from(fn(dispatch) { dispatch(LibraryLoaded(data.load())) }),
   )
 }
 
@@ -89,16 +101,68 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     ToggleCode -> #(Model(..model, code_open: !model.code_open), effect.none())
 
     // After each keystroke in the editor, evaluate user code and report errors.
-    SetCode(text) -> update_drawing(Model(..model, source: text), True)
+    SetCode(text) -> {
+      let library = data.update_source(model.library, text)
+      let #(model, drawing_effect) =
+        update_drawing(
+          Model(..model, source: text, library: library),
+          True,
+          False,
+        )
+      #(
+        model,
+        effect.batch([
+          effect.from(fn(_dispatch) { data.save(library) }),
+          drawing_effect,
+        ]),
+      )
+    }
+
+    LibraryLoaded(library) -> open_drawing(model, library)
+
+    SelectDrawing("action:new") -> #(
+      Model(..model, naming_drawing: True),
+      effect.after_paint(fn(dispatch, _root) {
+        dispatch(DrawingNamed(data.prompt_drawing_name()))
+      }),
+    )
+
+    SelectDrawing(value) -> {
+      case string.starts_with(value, "drawing:") {
+        True -> {
+          let name = string.drop_start(value, string.length("drawing:"))
+          case data.select(model.library, name) {
+            Ok(library) -> open_drawing(model, library)
+            Error(_) -> #(model, effect.none())
+          }
+        }
+        False -> #(model, effect.none())
+      }
+    }
+
+    DrawingNamed(name) -> {
+      let model = Model(..model, naming_drawing: False)
+      case string.trim(name) {
+        "" -> #(model, effect.none())
+        name -> open_drawing(model, data.add(model.library, name, default_code))
+      }
+    }
 
     SetShapeSlider(text) ->
       case int.parse(text) {
-        Ok(value) -> update_drawing(Model(..model, shape_slider: value), False)
+        Ok(value) ->
+          update_drawing(Model(..model, shape_slider: value), False, False)
         Error(_) -> #(model, effect.none())
       }
 
     SetSpeed(text) ->
-      case float.parse(text) {
+      // Range inputs may omit the decimal point for whole-number speeds.
+      case
+        float.parse(text)
+        |> result.try_recover(fn(_) {
+          int.parse(text) |> result.map(int.to_float)
+        })
+      {
         Ok(rate) -> #(
           Model(..model, speed: rate),
           effect.from(fn(_dispatch) { render.set_speed(rate) }),
@@ -109,7 +173,11 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
 }
 
 // Code edits restart playback; shape changes keep the current clock and speed.
-fn update_drawing(model: Model, restart: Bool) -> #(Model, Effect(Msg)) {
+fn update_drawing(
+  model: Model,
+  restart: Bool,
+  clear_on_error: Bool,
+) -> #(Model, Effect(Msg)) {
   case run_source(model.shape_slider, model.source) {
     Ok(paths) -> {
       let rendered =
@@ -125,9 +193,35 @@ fn update_drawing(model: Model, restart: Bool) -> #(Model, Effect(Msg)) {
         }),
       )
     }
-    // Keep the last successful drawing when parsing or evaluation fails.
-    Error(message) -> #(Model(..model, output: message), effect.none())
+    // Opening a broken drawing clears the canvas; editing one preserves it.
+    Error(message) -> #(Model(..model, output: message), case clear_on_error {
+      True ->
+        effect.from(fn(_dispatch) {
+          render.set_drawing([])
+          render.reset_clock()
+        })
+      False -> effect.none()
+    })
   }
+}
+
+// Mounting an editor does not evaluate its initial source, so do both here.
+fn open_drawing(model: Model, library: data.Library) -> #(Model, Effect(Msg)) {
+  let source = data.source(library)
+  let #(model, drawing_effect) =
+    update_drawing(
+      Model(..model, library: library, source: source, naming_drawing: False),
+      True,
+      True,
+    )
+  #(
+    model,
+    effect.batch([
+      editor.mount(source, SetCode),
+      drawing_effect,
+      effect.from(fn(_dispatch) { data.save(library) }),
+    ]),
+  )
 }
 
 // ── View ──────────────────────────────────────────────────────────────────
@@ -169,6 +263,39 @@ fn view_anim(model: Model) -> Element(Msg) {
 
 fn view_controls(model: Model) -> Element(Msg) {
   html.div([attr.class("controls")], [
+    html.label([attr.for("drawing-select")], [
+      html.text("Drawing"),
+      html.select(
+        [
+          attr.id("drawing-select"),
+          attr.attribute("data-test-id", "drawing-select"),
+          attr.value(case model.naming_drawing {
+            True -> "action:new"
+            False -> "drawing:" <> model.library.selected
+          }),
+          event.on_input(SelectDrawing),
+        ],
+        list.append(
+          list.map(model.library.drawings, fn(drawing) {
+            html.option(
+              [
+                attr.value("drawing:" <> drawing.0),
+                attr.selected(
+                  !model.naming_drawing && drawing.0 == model.library.selected,
+                ),
+              ],
+              drawing.0,
+            )
+          }),
+          [
+            html.option(
+              [attr.value("action:new"), attr.selected(model.naming_drawing)],
+              "New drawing…",
+            ),
+          ],
+        ),
+      ),
+    ]),
     html.label([attr.for("shape-slider")], [
       html.text("Shape: " <> int.to_string(model.shape_slider)),
       html.input([
