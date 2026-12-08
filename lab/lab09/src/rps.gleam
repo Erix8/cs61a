@@ -2,6 +2,7 @@
 
 import agent.{type Choice, type Round, Paper, Rock, Round, Scissors}
 import gleam/int
+import gleam/list
 import lustre
 import lustre/attribute
 import lustre/element.{type Element}
@@ -32,14 +33,28 @@ pub type Message {
 pub fn update(model: Model, message: Message) -> Model {
   case message {
     UserClickedReset -> init(Nil)
-    // YOUR CODE HERE (replace the code below)
-    UserChose(_) -> model
+    UserChose(your_choice) -> {
+      let computer_choice = agent.computer_choice(model.rounds)
+      Model(
+        model.your_score + point(your_choice, computer_choice),
+        model.computer_score + point(computer_choice, your_choice),
+        [Round(your_choice, computer_choice), ..model.rounds],
+      )
+    }
   }
 }
 
 /// Whether choice a beats choice b.
 pub fn beats(a: Choice, b: Choice) -> Bool {
   a == agent.counter(b)
+}
+
+/// How much point adds to a.
+fn point(a: Choice, b: Choice) -> Int {
+  case beats(a, b) {
+    True -> 1
+    False -> 0
+  }
 }
 
 // --- View ---
@@ -87,7 +102,14 @@ pub fn emoji(choice: Choice) -> String {
 /// A button for each choice, showing its emoji. Clicking one sends UserChose.
 pub fn view_buttons() -> Element(Message) {
   // YOUR CODE HERE (replace the code below)
-  html.div([attribute.class("choices")], [html.text("Buttons go here")])
+  html.div(
+    [attribute.class("choices")],
+    list.map([Rock, Paper, Scissors], fn(choice) {
+      html.button([event.on_click(UserChose(choice))], [
+        html.text(emoji(choice)),
+      ])
+    }),
+  )
 }
 
 // --- Main ---
