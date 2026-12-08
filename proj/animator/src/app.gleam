@@ -4,8 +4,8 @@ import builtins
 import drawing
 import editor
 import errors
+import gleam/list
 import gleam/result
-import gleam/string
 import lustre
 import lustre/attribute as attr
 import lustre/effect.{type Effect}
@@ -13,6 +13,7 @@ import lustre/element.{type Element}
 import lustre/element/html
 import lustre/event
 import parser
+import render
 import shape.{type Path}
 
 /// Your app's public address, once you've deployed it in Problem 13, such as
@@ -28,7 +29,8 @@ pub const video_url = ""
 /// Set to True if you would like your video included in the course gallery.
 pub const include_video_in_gallery = False
 
-const default_code = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n"
+const default_code =
+  "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n"
 
 // ── Model ──────────────────────────────────────────────────────────────────────
 
@@ -83,12 +85,19 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     // After each keystroke in the editor, evaluate user code and report errors.
     SetCode(text) ->
       case run_source(10, text) {
-        // Parsed and evaluated: show the result.
-        Ok(paths) -> #(
-          Model(..model, output: string.inspect(paths), source: text),
-          effect.none(),
-        )
-        // Broken (parse or evaluation): show the error.
+        // Replace the drawing and replay it from the start on success.
+        Ok(paths) -> {
+          let rendered =
+            list.map(paths, fn(path) { render.render_path(path, "#cfe3ff") })
+          #(
+            Model(..model, output: "", source: text),
+            effect.from(fn(_dispatch) {
+              render.set_drawing(rendered)
+              render.reset_clock()
+            }),
+          )
+        }
+        // Show the error while leaving the last successful drawing intact.
         Error(msg) -> #(
           Model(..model, output: msg, source: text),
           effect.none(),
@@ -120,7 +129,14 @@ pub fn view(model: Model) -> Element(Msg) {
 fn view_anim(model: Model) -> Element(Msg) {
   html.div([attr.class("canvas-area")], [
     view_reveal_code(model),
-    html.pre([attr.class("output")], [html.text(model.output)]),
+    html.canvas([attr.id("animation-canvas"), attr.class("canvas")]),
+    case model.output {
+      "" -> element.none()
+      message ->
+        html.pre([attr.class("output"), attr.role("alert")], [
+          html.text(message),
+        ])
+    },
   ])
 }
 
