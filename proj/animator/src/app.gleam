@@ -4,6 +4,8 @@ import builtins
 import drawing
 import editor
 import errors
+import gleam/float
+import gleam/int
 import gleam/list
 import gleam/result
 import lustre
@@ -41,11 +43,15 @@ pub type Model {
     // Whether the code editor is shown.
     code_open: Bool,
     output: String,
+    shape_slider: Int,
+    speed: Float,
   )
 }
 
 pub type Msg {
   SetCode(String)
+  SetShapeSlider(String)
+  SetSpeed(String)
 
   // Layout controls
   ToggleCode
@@ -55,7 +61,7 @@ pub type Msg {
 
 pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
   #(
-    Model(source: "", code_open: True, output: ""),
+    Model(source: "", code_open: True, output: "", shape_slider: 10, speed: 1.0),
     // Effects that happen automatically at the start go here.
     effect.batch([
       editor.mount(default_code, SetCode),
@@ -83,26 +89,44 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     ToggleCode -> #(Model(..model, code_open: !model.code_open), effect.none())
 
     // After each keystroke in the editor, evaluate user code and report errors.
-    SetCode(text) ->
-      case run_source(10, text) {
-        // Replace the drawing and replay it from the start on success.
-        Ok(paths) -> {
-          let rendered =
-            list.map(paths, fn(path) { render.render_path(path, "#cfe3ff") })
-          #(
-            Model(..model, output: "", source: text),
-            effect.from(fn(_dispatch) {
-              render.set_drawing(rendered)
-              render.reset_clock()
-            }),
-          )
-        }
-        // Show the error while leaving the last successful drawing intact.
-        Error(msg) -> #(
-          Model(..model, output: msg, source: text),
-          effect.none(),
-        )
+    SetCode(text) -> update_drawing(Model(..model, source: text), True)
+
+    SetShapeSlider(text) ->
+      case int.parse(text) {
+        Ok(value) -> update_drawing(Model(..model, shape_slider: value), False)
+        Error(_) -> #(model, effect.none())
       }
+
+    SetSpeed(text) ->
+      case float.parse(text) {
+        Ok(rate) -> #(
+          Model(..model, speed: rate),
+          effect.from(fn(_dispatch) { render.set_speed(rate) }),
+        )
+        Error(_) -> #(model, effect.none())
+      }
+  }
+}
+
+// Code edits restart playback; shape changes keep the current clock and speed.
+fn update_drawing(model: Model, restart: Bool) -> #(Model, Effect(Msg)) {
+  case run_source(model.shape_slider, model.source) {
+    Ok(paths) -> {
+      let rendered =
+        list.map(paths, fn(path) { render.render_path(path, "#cfe3ff") })
+      #(
+        Model(..model, output: ""),
+        effect.from(fn(_dispatch) {
+          render.set_drawing(rendered)
+          case restart {
+            True -> render.reset_clock()
+            False -> Nil
+          }
+        }),
+      )
+    }
+    // Keep the last successful drawing when parsing or evaluation fails.
+    Error(message) -> #(Model(..model, output: message), effect.none())
   }
 }
 
@@ -122,7 +146,10 @@ pub fn view(model: Model) -> Element(Msg) {
     html.div([attr.class("code-col")], [
       editor.view_panel(ToggleCode),
     ]),
-    view_anim(model),
+    html.div([attr.class("animation-col")], [
+      view_anim(model),
+      view_controls(model),
+    ]),
   ])
 }
 
@@ -137,6 +164,37 @@ fn view_anim(model: Model) -> Element(Msg) {
           html.text(message),
         ])
     },
+  ])
+}
+
+fn view_controls(model: Model) -> Element(Msg) {
+  html.div([attr.class("controls")], [
+    html.label([attr.for("shape-slider")], [
+      html.text("Shape: " <> int.to_string(model.shape_slider)),
+      html.input([
+        attr.id("shape-slider"),
+        attr.attribute("data-test-id", "shape-slider"),
+        attr.type_("range"),
+        attr.min("0"),
+        attr.max("100"),
+        attr.step("1"),
+        attr.value(int.to_string(model.shape_slider)),
+        event.on_input(SetShapeSlider),
+      ]),
+    ]),
+    html.label([attr.for("speed-slider")], [
+      html.text("Speed: " <> float.to_string(model.speed) <> "×"),
+      html.input([
+        attr.id("speed-slider"),
+        attr.attribute("data-test-id", "speed-slider"),
+        attr.type_("range"),
+        attr.min("-3"),
+        attr.max("3"),
+        attr.step("0.1"),
+        attr.value(float.to_string(model.speed)),
+        event.on_input(SetSpeed),
+      ]),
+    ]),
   ])
 }
 
