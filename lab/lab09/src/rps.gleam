@@ -13,12 +13,12 @@ import lustre/event
 
 /// Each player's score and every round played so far, most recent first.
 pub type Model {
-  Model(your_score: Int, computer_score: Int, rounds: List(Round))
+  Model(your_score: Int, computer_score: Int, rounds: List(Round), back: Int)
 }
 
 /// The model before any rounds have been played.
 pub fn init(_flags) -> Model {
-  Model(your_score: 0, computer_score: 0, rounds: [])
+  Model(your_score: 0, computer_score: 0, rounds: [], back: 0)
 }
 
 // --- Update ---
@@ -26,6 +26,8 @@ pub fn init(_flags) -> Model {
 pub type Message {
   UserChose(Choice)
   UserClickedReset
+  UserClickedPrevious
+  UserClickedNext
 }
 
 /// The model that results from a message. UserChose plays a round of
@@ -33,12 +35,27 @@ pub type Message {
 pub fn update(model: Model, message: Message) -> Model {
   case message {
     UserClickedReset -> init(Nil)
+    UserClickedPrevious ->
+      Model(
+        model.your_score,
+        model.computer_score,
+        model.rounds,
+        model.back + 1,
+      )
+    UserClickedNext ->
+      Model(
+        model.your_score,
+        model.computer_score,
+        model.rounds,
+        model.back - 1,
+      )
     UserChose(your_choice) -> {
       let computer_choice = agent.computer_choice(model.rounds)
       Model(
         model.your_score + point(your_choice, computer_choice),
         model.computer_score + point(computer_choice, your_choice),
         [Round(your_choice, computer_choice), ..model.rounds],
+        0,
       )
     }
   }
@@ -67,13 +84,44 @@ pub fn view(model: Model) -> Element(Message) {
       view_score_card(model.computer_score, "Computer"),
     ]),
     view_buttons(),
-    case model.rounds {
+    case list.drop(model.rounds, model.back) {
       [] -> element.none()
       [Round(you:, computer:), ..] ->
         html.p([attribute.class("hands")], [
           html.text(emoji(you) <> " vs " <> emoji(computer)),
         ])
     },
+    case model.back {
+      0 -> element.none()
+      1 ->
+        html.p([attribute.class("ago")], [
+          html.text("(" <> int.to_string(model.back) <> " round ago)"),
+        ])
+      _ ->
+        html.p([attribute.class("ago")], [
+          html.text("(" <> int.to_string(model.back) <> " rounds ago)"),
+        ])
+    },
+    html.button(
+      [
+        attribute.class("button"),
+        attribute.disabled(list.length(model.rounds) <= model.back + 1),
+        event.on_click(UserClickedPrevious),
+      ],
+      [
+        html.text("Previous round"),
+      ],
+    ),
+    html.button(
+      [
+        attribute.class("button"),
+        attribute.disabled(model.back <= 0),
+        event.on_click(UserClickedNext),
+      ],
+      [
+        html.text("Next round"),
+      ],
+    ),
     html.button([attribute.class("button"), event.on_click(UserClickedReset)], [
       html.text("Start over"),
     ]),
