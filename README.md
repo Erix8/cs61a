@@ -1,6 +1,6 @@
 # 🐍 My Self-Study CS 61A Coursework
 
-My self-study coursework for **CS 61A: Structure and Interpretation of Computer Programs** (Fall 2026, UC Berkeley). Find the public lectures, textbook, and original handouts on the [course website](https://cs61a.org/fa26/).
+My self-study coursework solutions for **CS 61A: Structure and Interpretation of Computer Programs** (Fall 2026, UC Berkeley). Find the public lectures, textbook, and original handouts on the [course website](https://cs61a.org/fa26/).
 
 ## 🗂️ Explore the repository
 
