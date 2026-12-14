@@ -2,12 +2,12 @@
 
 My self-study coursework for **CS 61A: Structure and Interpretation of Computer Programs** (Fall 2026, UC Berkeley). Find the public lectures, textbook, and original handouts on the [course website](https://cs61a.org/fa26/).
 
-## 🗂️ Explore the repo
+## 🗂️ Explore the repository
 
 | Folder | Contents |
 | ------ | -------- |
 | 🥽 [Lab](lab/) | Guided practice in Python, Gleam, and SQL. |
-| 📚 [Hw](hw/) | Homework exercises, more challenged than labs. |
+| 📚 [Hw](hw/) | Homework exercises, **more challenged** than labs. |
 | 🦾 [Proj](proj/) | 🐷 Hog · 🐱 Cats · 🐜 Ants · 🎨 Animator |
 | 💯 [Grader](.grader/) | Shared Python test tools, linked from assignment folders. |
 
