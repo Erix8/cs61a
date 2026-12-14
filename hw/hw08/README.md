@@ -26,7 +26,3 @@ gleam run           # Run main()
 ```
 
 Edit [src/hw08.gleam](src/hw08.gleam); keep [test/](test/) unchanged. `Binary` stores the operator first; function errors list each offending name once.
-
-## 📚 Read Along
-
-[HW08: Evaluating Arithmetic Expressions](https://cs61a.org/fa26/hw/hw08/#evaluating-arithmetic-expressions): expression types, bindings, and error handling.

@@ -27,7 +27,3 @@ gleam run           # Run main()
 ```
 
 Edit [src/hw07.gleam](src/hw07.gleam); keep [test/](test/) unchanged. Add trial calls to `main()` and use `echo` to inspect values.
-
-## 📚 Read Along
-
-[Lab 08: Gleam Lists](https://cs61a.org/fa26/labs/lab08/): installation, pattern matching, and list recursion.

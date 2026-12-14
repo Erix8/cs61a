@@ -26,7 +26,3 @@ python3 sqlite_shell.py --init hw09.sql # Load SQL and explore interactively
 ```
 
 Edit [hw09.sql](hw09.sql); keep the source tables and [tests/](tests/) unchanged. The supplied shell uses Python's SQLite module. Exit with `.quit` and restart after edits; `siblings` is an optional helper table for Q3.
-
-## 📚 Read Along
-
-[Lab 10: SQL](https://cs61a.org/fa26/labs/lab10/): running SQL, filtering, joins, and aggregation.
