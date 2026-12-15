@@ -2,7 +2,7 @@
 
 My self-study coursework solutions for **CS 61A: Structure and Interpretation of Computer Programs** (Fall 2026, UC Berkeley). Find the public lectures, textbook, and original handouts on the [course website](https://cs61a.org/fa26/).
 
-> What's CS 61A? 🙋 "It concentrates on the **idea of abstraction**, allowing the programmer to think in terms appropriate to the problem rather than in low-level operations dictated by the computer hardware." -- CS 61A Syllabus
+> "CS 61A concentrates on the **idea of abstraction**, allowing the programmer to think in terms appropriate to the problem rather than in low-level operations dictated by the computer hardware." -- Course Syllabus
 
 ## 🔍 Explore the repository
 
@@ -32,7 +32,8 @@ python3 -i hw01.py                # Explore interactively; exit() to leave
 
 For Gleam assignments, run `gleam test` in the folder containing `gleam.toml`.
 
-> 🎒 This is a self-study repo: Provenance, Preceptor, and Gradescope submission are unnecessary for local practice.
+> ❗️ Provenance, Preceptor, and Gradescope submission are unnecessary for self-study practices.
+> However, I found that completing assignments **without using AI tools** is more rewarding.
 
 ## 🙌 Acknowledgements
 
