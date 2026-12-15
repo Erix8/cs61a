@@ -1,6 +1,6 @@
-# 🐱 Project 2: Cats
+# 🐱 Project 2: Computer Aided Typing Software
 
-**Computer Aided Typing Software**: a typing test with topic selection, speed and accuracy feedback, autocorrect, and multiplayer logic. Practice text processing, recursion, and data abstraction.
+A typing test with topic selection, speed and accuracy feedback, autocorrect, and multiplayer logic. Practice text processing, recursion, and data abstraction.
 
 > 📖 Full instructions and starter zip: [CS 61A Fall 2026 — Cats](https://cs61a.org/fa26/projects/cats/).
 

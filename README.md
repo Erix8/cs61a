@@ -1,15 +1,17 @@
-# 🐍 My Self-Study CS 61A Coursework
+# 🪎 My Self-Study CS 61A Coursework
 
 My self-study coursework solutions for **CS 61A: Structure and Interpretation of Computer Programs** (Fall 2026, UC Berkeley). Find the public lectures, textbook, and original handouts on the [course website](https://cs61a.org/fa26/).
 
-## 🗂️ Explore the repository
+> What's CS 61A? 🙋 "It concentrates on the **idea of abstraction**, allowing the programmer to think in terms appropriate to the problem rather than in low-level operations dictated by the computer hardware." -- CS 61A Syllabus
+
+## 🔍 Explore the repository
 
 | Folder | Contents |
 | ------ | -------- |
-| 🥽 [Lab](lab/) | Guided practice in Python, Gleam, and SQL. |
-| 📚 [Hw](hw/) | Homework exercises, **more challenged** than labs. |
-| 🦾 [Proj](proj/) | 🐷 Hog · 🐱 Cats · 🐜 Ants · 🎨 Animator |
-| 💯 [Grader](.grader/) | Shared Python test tools, linked from assignment folders. |
+| 🥽 [Lab](lab/README.md) | Guided practice in Python, Gleam, and SQL. |
+| 📚 [Hw](hw/README.md) | Homework exercises, **more challenged** than labs. |
+| 🦾 [Proj](proj/README.md) | 🐷 Hog · 🐱 Cats · 🐜 Ants · 🎨 Animator. |
+| 💯 [Grader](.grader) | Shared Python test tools, linked from assignment folders. |
 
 ## 🏹 Quick Start
 
@@ -34,4 +36,4 @@ For Gleam assignments, run `gleam test` in the folder containing `gleam.toml`.
 
 ## 🙌 Acknowledgements
 
-Thanks to UC Berkeley's CS 61A staff for the course materials and test tools, and to John DeNero and contributors for [Composing Programs](https://www.composingprograms.com/). Starter code and course materials belong to their respective authors.
+Thanks to UC Berkeley's CS 61A staff for the course materials and test tools, and to [John DeNero](denero@berkely.edu) and contributors for [Composing Programs](https://www.composingprograms.com/). Starter code and course materials belong to their respective authors.
